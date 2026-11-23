@@ -1,0 +1,12 @@
+// latest.keycloak-theme-editor.org: the editor against Keycloak's main branch, deployed nightly by .github/workflows/latest.yml.
+{
+  "name": "keycloak-theme-editor-latest",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "../../dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "latest.keycloak-theme-editor.org", "custom_domain": true }
+  ]
+}

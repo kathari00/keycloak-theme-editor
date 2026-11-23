@@ -1,0 +1,17 @@
+{
+  "repo": "keycloak/keycloak",
+  "tag": "main",
+  "artifactVersion": "999.0.0-SNAPSHOT",
+  "themes": [
+    {
+      "id": "base",
+      "upstream": "base"
+    },
+    {
+      "id": "v3",
+      "upstream": "keycloak.v3"
+    }
+  ],
+  "targetDir": "public/keycloak-upstream",
+  "commonResourcesTargetDir": "public/keycloak-dev-resources/resources-common"
+}

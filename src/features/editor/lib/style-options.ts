@@ -1,19 +1,25 @@
 import type { FrameworkId } from './framework-bindings/types'
 import { FRAMEWORK_BINDINGS } from './framework-bindings/metadata'
+import { IS_KEYCLOAK_LATEST } from './keycloak-channel'
 
-export type StyleOptionId = 'base' | 'v2' | 'custom' | Exclude<FrameworkId, 'native'>
+export type StyleOptionId = 'base' | 'v2' | 'v3' | 'custom' | Exclude<FrameworkId, 'native'>
 
 /** A framework isn't a theme of its own - it's a CSS overlay backed by `base`'s plain markup. */
 const FRAMEWORK_STYLE_OPTIONS = FRAMEWORK_BINDINGS
   .filter(binding => binding.id !== 'native')
   .map(binding => ({ id: binding.id as Exclude<FrameworkId, 'native'>, label: binding.label }))
 
-export const STYLE_OPTIONS: { id: StyleOptionId, label: string }[] = [
-  { id: 'base', label: 'Base' },
-  { id: 'v2', label: 'v2' },
-  { id: 'custom', label: 'Custom' },
-  ...FRAMEWORK_STYLE_OPTIONS,
-]
+export const STYLE_OPTIONS: { id: StyleOptionId, label: string }[] = IS_KEYCLOAK_LATEST
+  ? [
+      { id: 'base', label: 'Base' },
+      { id: 'v3', label: 'v3' },
+    ]
+  : [
+      { id: 'base', label: 'Base' },
+      { id: 'v2', label: 'v2' },
+      { id: 'custom', label: 'Custom' },
+      ...FRAMEWORK_STYLE_OPTIONS,
+    ]
 
 function frameworkStyleOptionId(styleOptionId: string): Exclude<FrameworkId, 'native'> | undefined {
   return FRAMEWORK_STYLE_OPTIONS.find(option => option.id === styleOptionId)?.id
@@ -38,8 +44,8 @@ export function deriveStyleOptionId(selectedThemeId: string, frameworkId: Framew
   if (frameworkOption) {
     return frameworkOption
   }
-  if (selectedThemeId === 'v2') {
-    return 'v2'
+  if (selectedThemeId === 'v2' || selectedThemeId === 'v3') {
+    return selectedThemeId
   }
   if (selectedThemeId === 'custom') {
     return 'custom'

@@ -80,6 +80,20 @@ function ensureStylesheetLink(doc: Document, id: string, href: string): void {
 }
 
 /**
+ * Pages of PatternFly 6 themes (e.g. keycloak.v3) bring their own PatternFly; layering the PatternFly 5
+ * preview stylesheet over them overrides PF6 rules.
+ */
+function syncPatternflyV5Link(doc: Document): void {
+  const usesPatternflyV6 = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))
+    .some(link => (link.getAttribute('href') ?? '').includes('patternfly-v6/'))
+  if (usesPatternflyV6) {
+    doc.getElementById('preview-patternfly-v5')?.remove()
+    return
+  }
+  ensureStylesheetLink(doc, 'preview-patternfly-v5', new URL(patternflyV5PreviewStylesheetUrl, window.location.href).toString())
+}
+
+/**
  * Ensures <link> elements exist for each Google Font URL.
  */
 function syncGoogleFontLinks(doc: Document, urls: string[]): void {
@@ -121,7 +135,7 @@ function preparePreviewSrcDoc(pageHtml: string, themeStylesPath: string): { html
   // event then waits for them instead of briefly painting the bare document
   // before PreviewShell injects them.
   ensureBaseHref(doc, 'preview-theme-base', new URL(themeStylesPath, window.location.href).toString())
-  ensureStylesheetLink(doc, 'preview-patternfly-v5', new URL(patternflyV5PreviewStylesheetUrl, window.location.href).toString())
+  syncPatternflyV5Link(doc)
   doc.documentElement.dataset.previewDocumentVersion = version
 
   return { html: `<!doctype html>${doc.documentElement.outerHTML}`, version }
@@ -176,7 +190,7 @@ function syncPreviewDocumentStyles(params: PreviewStyleParams): void {
     return
 
   ensureBaseHref(doc, 'preview-theme-base', new URL(themeStylesPath, window.location.href).toString())
-  ensureStylesheetLink(doc, 'preview-patternfly-v5', new URL(patternflyV5PreviewStylesheetUrl, window.location.href).toString())
+  syncPatternflyV5Link(doc)
   syncGoogleFontLinks(doc, googleFontUrls)
   applyPreviewStyles(params)
 }

@@ -78,11 +78,18 @@ public final class PreviewRendererMain {
   private List<VariantSpec> getVariants() throws IOException {
     Map<String, Path> availableThemeDirs = discoverAvailableThemeDirs();
 
-    List<VariantSpec> variants = new ArrayList<VariantSpec>(Arrays.asList(
-        new VariantSpec("base", resolveBaseThemeDir("base", availableThemeDirs), null, null),
-        new VariantSpec("v2", resolveBaseThemeDir("v2", availableThemeDirs), null, null),
-        new VariantSpec("custom", resolveBaseThemeDir("base", availableThemeDirs), arguments.presetRoot.resolve("custom").resolve("login"), null)
-    ));
+    List<VariantSpec> variants = new ArrayList<VariantSpec>();
+    variants.add(new VariantSpec("base", resolveBaseThemeDir("base", availableThemeDirs), null, null));
+    // Keycloak 26 ships keycloak.v2, its main branch keycloak.v3: render the ones the input has.
+    for (String themeId : Arrays.asList("v2", "v3")) {
+      if (availableThemeDirs.containsKey(themeId)) {
+        variants.add(new VariantSpec(themeId, availableThemeDirs.get(themeId), null, null));
+      }
+    }
+    Path customPreset = arguments.presetRoot == null ? null : arguments.presetRoot.resolve("custom").resolve("login");
+    if (customPreset != null && Files.isDirectory(customPreset)) {
+      variants.add(new VariantSpec("custom", resolveBaseThemeDir("base", availableThemeDirs), customPreset, null));
+    }
 
     for (Path userThemeDir : arguments.userThemeDirs) {
       Path userLogin = userThemeDir.resolve("login");

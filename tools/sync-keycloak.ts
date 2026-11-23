@@ -15,7 +15,10 @@ import { isLoginMessagesEntry, selectLocaleBundles } from './upstream-locale-bun
 
 interface SyncConfig {
   repo: string
+  /** Git ref of the templates: a release tag, or a branch such as `main`. */
   tag: string
+  /** Version of the Keycloak jars (translations, common resources); defaults to `tag`. A `-SNAPSHOT` version comes from the snapshot repository. */
+  artifactVersion?: string
   themes: { id: string, upstream: string }[]
   targetDir: string
   commonResourcesTargetDir: string
@@ -37,8 +40,9 @@ const metadataKeys = new Set([
   'scripts',
 ])
 
+/** `KEYCLOAK_SYNC_CONFIG` picks another config, e.g. the one for Keycloak's main branch. */
 function readConfig(rootDir: string): Promise<SyncConfig> {
-  const configPath = path.join(rootDir, 'tools', 'sync-keycloak-config.json')
+  const configPath = path.resolve(rootDir, process.env.KEYCLOAK_SYNC_CONFIG || path.join('tools', 'sync-keycloak-config.json'))
   return readFile(configPath, 'utf8').then(text => JSON.parse(text) as SyncConfig)
 }
 
@@ -227,12 +231,30 @@ async function syncTheme(
   return fileCount
 }
 
+const SNAPSHOT_REPOSITORY = 'https://central.sonatype.com/repository/maven-snapshots'
+
+/** A snapshot jar is named after its build, so a new nightly build gets a new cache entry. */
+async function resolveJar(artifact: string, version: string): Promise<{ jarFileName: string, jarUrl: string }> {
+  if (!version.endsWith('-SNAPSHOT')) {
+    const jarFileName = `${artifact}-${version}.jar`
+    return { jarFileName, jarUrl: `https://repo1.maven.org/maven2/org/keycloak/${artifact}/${version}/${jarFileName}` }
+  }
+  const base = `${SNAPSHOT_REPOSITORY}/org/keycloak/${artifact}/${version}`
+  const metadata = await fetchText(`${base}/maven-metadata.xml`)
+  const build = /<snapshotVersion>\s*<extension>jar<\/extension>\s*<value>([^<]+)<\/value>/.exec(metadata)?.[1]
+  if (!build)
+    throw new Error(`No jar build listed for ${artifact} ${version}`)
+  const jarFileName = `${artifact}-${build}.jar`
+  return { jarFileName, jarUrl: `${base}/${jarFileName}` }
+}
+
 /** Downloads a Keycloak artifact once and reuses it on later runs. */
 async function ensureCachedJar(config: SyncConfig, rootDir: string, artifact: string): Promise<string> {
   const cacheDir = path.join(rootDir, 'node_modules', '.cache', 'sync-keycloak')
   await mkdir(cacheDir, { recursive: true })
 
-  const jarFileName = `${artifact}-${config.tag}.jar`
+  const version = config.artifactVersion ?? config.tag
+  const { jarFileName, jarUrl } = await resolveJar(artifact, version)
   const cachedJarPath = path.join(cacheDir, jarFileName)
 
   if (existsSync(cachedJarPath)) {
@@ -240,7 +262,6 @@ async function ensureCachedJar(config: SyncConfig, rootDir: string, artifact: st
     return cachedJarPath
   }
 
-  const jarUrl = `https://repo1.maven.org/maven2/org/keycloak/${artifact}/${config.tag}/${jarFileName}`
   writeInfo(`Downloading ${artifact}...`)
   const jarBuffer = await fetchBuffer(jarUrl)
   await writeFile(cachedJarPath, jarBuffer)

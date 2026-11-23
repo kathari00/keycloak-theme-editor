@@ -24,6 +24,8 @@ The rendered preview pages (`src/features/preview/generated/`) are build output 
 
 Preview states live in `tools/kc-page-states.ts`, merged on top of the page mocks in `tools/kc-base-mocks.ts`. `npm run preview:coverage` reports which `<#if>` branches of the login templates no mock or state renders (`--uncovered` lists them).
 
+latest.keycloak-theme-editor.org is a second build against Keycloak's main branch, deployed nightly to Cloudflare by `.github/workflows/latest.yml`. `npm run sync:keycloak:latest` replaces the editor's adapted themes with Keycloak's own base and v3 login themes (it changes tracked files, so use a throwaway checkout), and `VITE_KEYCLOAK_CHANNEL=latest` limits the style options to them.
+
 ## Architecture
 
 Feature-based structure under `src/features/`:
