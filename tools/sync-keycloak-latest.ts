@@ -75,6 +75,32 @@ for (const theme of THEMES.filter(theme => theme.id !== 'base')) {
   }
 }
 
+// Keycloak ships theme-resources.ftl once, in the ThemeResourceProvider (services/), no longer in each theme.
+// Themes import it, so the editor's renderer needs it next to the templates.
+async function fetchThemeResources(): Promise<string> {
+  const config = JSON.parse(readFileSync(path.join(rootDir, 'tools', 'sync-keycloak-config.latest.json'), 'utf8')) as { repo: string, tag: string }
+  const url = `https://raw.githubusercontent.com/${config.repo}/${config.tag}/services/src/main/resources/theme-resources/templates/theme-resources.ftl`
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url, { headers: { 'User-Agent': 'keycloak-theme-editor-sync' } })
+    if (response.ok)
+      return response.text()
+    if (attempt >= 4 || (response.status !== 429 && response.status < 500))
+      throw new Error(`Could not fetch ${url}: HTTP ${response.status}`)
+    await new Promise(resolve => setTimeout(resolve, 2 ** attempt * 5 * 1000))
+  }
+}
+
+fetchThemeResources().then((template) => {
+  for (const theme of THEMES) {
+    writeFileSync(path.join(themesRoot, theme.id, 'login', 'theme-resources.ftl'), template)
+    print(`Copied theme-resources.ftl into ${theme.id}`)
+  }
+}).catch((error) => {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}
+`)
+  process.exit(1)
+})
+
 const themesJson = {
   themes: THEMES.map(theme => ({
     id: theme.id,
