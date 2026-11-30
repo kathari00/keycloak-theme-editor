@@ -77,6 +77,8 @@ async function fetchJson(url: string) {
     headers: {
       'User-Agent': 'keycloak-theme-editor-sync',
       'Accept': 'application/vnd.github+json',
+      // Unauthenticated requests share a low rate limit, which CI runners often exhaust.
+      ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
     },
   })
   if (!response.ok) {
