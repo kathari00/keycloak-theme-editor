@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import process from 'node:process'
+import { pipeline } from 'node:stream'
 import { watch } from 'chokidar'
 import { program } from 'commander'
 import { createJiti } from 'jiti'
@@ -198,7 +199,7 @@ function sendFile(res: import('node:http').ServerResponse, filePath: string): bo
   const ext = path.extname(filePath).toLowerCase()
   const contentType = MIME_TYPES[ext] || 'application/octet-stream'
   res.writeHead(200, { 'Content-Type': contentType })
-  fs.createReadStream(filePath).pipe(res)
+  pipeline(fs.createReadStream(filePath), res, () => {})
   return true
 }
 
@@ -415,7 +416,7 @@ function startServer(opts: {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-cache',
       })
-      fs.createReadStream(pagesJsonPath).pipe(res)
+      pipeline(fs.createReadStream(pagesJsonPath), res, () => {})
       return
     }
 
