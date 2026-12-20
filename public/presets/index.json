@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "presets": [
+    {
+      "id": "fjord",
+      "label": "Fjord",
+      "primaryColor": "#355C7D",
+      "json": "fjord.json",
+      "css": "fjord.css"
+    },
+    {
+      "id": "forest",
+      "label": "Forest",
+      "primaryColor": "#23664B",
+      "json": "forest.json",
+      "css": "forest.css"
+    },
+    {
+      "id": "berry",
+      "label": "Berry",
+      "primaryColor": "#A12E62",
+      "json": "berry.json",
+      "css": "berry.css"
+    }
+  ]
+}

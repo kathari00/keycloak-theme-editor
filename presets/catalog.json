@@ -1,0 +1,5 @@
+[
+  { "id": "fjord", "label": "Fjord", "primaryColor": "#355C7D" },
+  { "id": "forest", "label": "Forest", "primaryColor": "#23664B" },
+  { "id": "berry", "label": "Berry", "primaryColor": "#A12E62" }
+]
