@@ -1,4 +1,5 @@
 import type { AppliedAssets, UploadedAsset } from './types'
+import { LOGIN_BACKGROUND_TOKEN } from '../keycloak-theme/background-token'
 import { getGoogleFontFamilyFromId, normalizeGoogleFontFamily } from './google-fonts'
 import { NONE_ASSET_ID } from './types'
 
@@ -169,29 +170,36 @@ function generateAppliedAssetsCssWithResolver(
   appliedAssets: AppliedAssets,
   uploadedAssets: UploadedAsset[],
   resolveAssetUrl: AssetUrlResolver,
+  independentBackground: boolean,
 ): string {
   const cssRules: string[] = []
   const extraRules: string[] = []
 
-  // Background image override
-  if (appliedAssets.background === NONE_ASSET_ID) {
-    // User explicitly removed the background asset; suppress the theme's own
-    // default background instead of letting its CSS fall back to it.
-    cssRules.push(`  --quickstart-bg-image: none;`)
-    cssRules.push(`  --quickstart-bg-logo-url: none;`)
-    cssRules.push(`  --keycloak-bg-logo-url: none;`)
-  }
-  else if (appliedAssets.background) {
-    const bgAsset = uploadedAssets.find(asset => asset.id === appliedAssets.background)
-    if (bgAsset) {
-      const bgUrl = resolveAssetUrl(bgAsset)
-      cssRules.push(`  --quickstart-bg-image: url("${bgUrl}");`)
-      cssRules.push(`  --quickstart-bg-logo-url: url("${bgUrl}");`)
-      cssRules.push(`  --keycloak-bg-logo-url: url("${bgUrl}");`)
-      extraRules.push(`.kcLogin {\n  --quickstart-bg-image: url("${bgUrl}");\n  --quickstart-bg-logo-url: url("${bgUrl}");\n  --keycloak-bg-logo-url: url("${bgUrl}");\n}`)
-      extraRules.push(
-        `body:not(#\\9), html:not(#\\9) {\n  background: url("${bgUrl}") no-repeat center center fixed;\n  background-size: cover;\n}`,
-      )
+  // Leave the token unset for the theme's default; use none only on explicit removal.
+  const background = uploadedAssets.find(asset => asset.id === appliedAssets.background)
+  const backgroundValue = appliedAssets.background === NONE_ASSET_ID
+    ? 'none'
+    : background ? `url("${resolveAssetUrl(background)}")` : undefined
+  if (backgroundValue !== undefined) {
+    if (independentBackground && backgroundValue === 'none')
+      cssRules.push('  /* @kte:background=none */')
+    cssRules.push(`  ${LOGIN_BACKGROUND_TOKEN}: ${backgroundValue};`)
+    if (!independentBackground) {
+      cssRules.push(`  --quickstart-bg-image: ${backgroundValue};`)
+      cssRules.push(`  --quickstart-bg-logo-url: ${backgroundValue};`)
+      if (backgroundValue !== 'none') {
+        extraRules.push(`.kcLogin {
+  --quickstart-bg-image: ${backgroundValue};
+  --quickstart-bg-logo-url: ${backgroundValue};
+  ${LOGIN_BACKGROUND_TOKEN}: ${backgroundValue};
+}`)
+        extraRules.push(
+          `body:not(#\\9), html:not(#\\9) {
+  background: ${backgroundValue} no-repeat center center fixed;
+  background-size: cover;
+}`,
+        )
+      }
     }
   }
 
@@ -244,8 +252,9 @@ function generateAppliedAssetsCssWithResolver(
 export function generateAppliedAssetsCSS(
   appliedAssets: AppliedAssets,
   uploadedAssets: UploadedAsset[],
+  independentBackground = false,
 ): string {
-  return generateAppliedAssetsCssWithResolver(appliedAssets, uploadedAssets, getAssetDataUrl)
+  return generateAppliedAssetsCssWithResolver(appliedAssets, uploadedAssets, getAssetDataUrl, independentBackground)
 }
 
 /**
@@ -254,6 +263,7 @@ export function generateAppliedAssetsCSS(
 export function generateExportAppliedCSS(
   appliedAssets: AppliedAssets,
   uploadedAssets: UploadedAsset[],
+  independentBackground = false,
 ): string {
-  return generateAppliedAssetsCssWithResolver(appliedAssets, uploadedAssets, resolveExportImageUrl)
+  return generateAppliedAssetsCssWithResolver(appliedAssets, uploadedAssets, resolveExportImageUrl, independentBackground)
 }

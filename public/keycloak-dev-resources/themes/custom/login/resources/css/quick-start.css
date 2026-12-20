@@ -35,13 +35,3 @@ body#keycloak-bg {
   margin: 0;
   background-color: var(--quickstart-bg-color);
 }
-
-.kcLogin,
-.kcLoginClass {
-  box-sizing: border-box;
-  background-image: var(--quickstart-bg-image);
-  background-color: var(--quickstart-bg-color);
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover;
-}

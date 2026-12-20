@@ -13,11 +13,13 @@ import {
   Stack,
   StackItem,
 } from '@patternfly/react-core'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import SidebarPanel from '../../../components/SidebarPanel'
 import { editorActions } from '../../editor/actions'
-import { useUploadedAssetsState } from '../../editor/hooks/use-editor'
+import { useStylesCssState, useUploadedAssetsState } from '../../editor/hooks/use-editor'
+import { usesLoginBackgroundToken } from '../../keycloak-theme/background-token'
 import { getAssetDataUrl } from '../font-css-generator'
+import { NONE_ASSET_ID } from '../types'
 import {
   processUploadedFile,
   validateAssetFile,
@@ -57,6 +59,8 @@ export default function CustomAssetUploader({
   title?: string
 }) {
   const { uploadedAssets, appliedAssets } = useUploadedAssetsState()
+  const { stylesCss } = useStylesCssState()
+  const supportsBackgroundModes = useMemo(() => usesLoginBackgroundToken(stylesCss), [stylesCss])
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [uploadErrorCategory, setUploadErrorCategory] = useState<AssetCategory | null>(null)
@@ -387,6 +391,28 @@ export default function CustomAssetUploader({
         style={{ marginBottom: '8px' }}
       >
         <Stack hasGutter style={{ paddingTop: 'var(--pf-t--global--spacer--sm)' }}>
+          {category === 'background' && supportsBackgroundModes && (
+            <StackItem>
+              <Flex gap={{ default: 'gapSm' }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-pressed={!appliedAssets.background}
+                  onClick={() => editorActions.setBackgroundImageMode('default')}
+                >
+                  Theme default
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-pressed={appliedAssets.background === NONE_ASSET_ID}
+                  onClick={() => editorActions.setBackgroundImageMode('none')}
+                >
+                  No image
+                </Button>
+              </Flex>
+            </StackItem>
+          )}
           <StackItem>
             {withCard
               ? (

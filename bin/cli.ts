@@ -365,6 +365,19 @@ function writeThemeFiles(
     }
   }
 
+  // Static images referenced by the exported preset's CSS. Uploaded images
+  // are written below and take precedence over a preset file with the same name.
+  for (const [resourcePath, encoded] of Object.entries(data.themeImages ?? {})) {
+    const segments = resourcePath.split('/')
+    if (typeof encoded !== 'string' || segments[0] !== 'img'
+      || segments.length < 2 || !segments.every(segment => isValidPathSegment(segment, { allowDots: true }))) {
+      continue
+    }
+    const location = path.join(loginDir, 'resources', ...segments)
+    fs.mkdirSync(path.dirname(location), { recursive: true })
+    fs.writeFileSync(location, Buffer.from(encoded, 'base64'))
+  }
+
   const payload = data.payload
   if (payload) {
     for (const [key, subdir] of ASSET_BUCKETS) {

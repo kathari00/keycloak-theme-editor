@@ -24,8 +24,8 @@ export interface QuickSettingsStyle {
   colorPresetSecondaryColor: string
   colorPresetFontFamily: string
   colorPresetBgColor: string
-  colorPresetBorderRadius: 'sharp' | 'rounded' | 'pill'
-  colorPresetCardShadow: 'none' | 'subtle' | 'strong'
+  colorPresetBorderRadius: 'theme' | 'sharp' | 'rounded' | 'pill'
+  colorPresetCardShadow: 'theme' | 'none' | 'subtle' | 'strong'
   colorPresetHeadingFontFamily: string
 }
 

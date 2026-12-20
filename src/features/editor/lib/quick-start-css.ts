@@ -5,7 +5,6 @@ import {
   normalizeGoogleFontFamily,
 } from '../../assets/google-fonts'
 import { buildQuickStartMarkerComment } from './quick-start-css-parser'
-import { QUICK_START_GENERATED_ROOT_VARIABLE_NAMES } from './quickstart-variable-registry'
 
 export const CUSTOM_PRESET_ID = 'custom'
 
@@ -79,6 +78,10 @@ export interface QuickStartCssOptions {
   dataProtectionUrl?: string
   /** A logo renders into #kc-header-wrapper (see below) - it must survive the header collapse. */
   hasLogo?: boolean
+  /** Optional v3 shape controls fall back to Keycloak until actually set. */
+  preserveNativeShapeDefaults?: boolean
+  /** The theme reads the same image token in light and dark mode. */
+  independentBackground?: boolean
 }
 
 interface QuickStartVisibilityState {
@@ -95,6 +98,7 @@ const AUTO_SWITCH_COLOR_VARIABLE_NAMES = new Set([
 
 const QUICK_START_DARK_ALIAS_SELECTORS = [
   'html.pf-v5-theme-dark',
+  'html.pf-v6-theme-dark',
   'html.kcDarkModeClass',
 ]
 
@@ -114,8 +118,7 @@ export function buildQuickStartRootCss(
   const rootLines: string[] = []
   const darkLines: string[] = []
 
-  QUICK_START_GENERATED_ROOT_VARIABLE_NAMES.forEach((variableName) => {
-    const variableValue = variableValues[variableName]
+  Object.entries(variableValues).forEach(([variableName, variableValue]) => {
     if (!variableValue) {
       return
     }
@@ -171,9 +174,7 @@ export interface QuickStartVariableMapResult {
 
 /**
  * Single source of truth for quickstart option values -> `--quickstart-*` CSS custom properties.
- * Shared by the preview path (via `buildQuickStartCssParts`/`buildQuickStartRootCss`, which filters
- * to the registered root variable names) and the export path (via `buildScopedQuickStartVariablesCss`,
- * which emits every entry unfiltered into an explicit selector scope).
+ * Shared by the preview and export projections; neither needs a token catalog.
  */
 export function buildQuickStartVariableMap(options: QuickStartCssOptions): QuickStartVariableMapResult {
   const {
@@ -181,17 +182,19 @@ export function buildQuickStartVariableMap(options: QuickStartCssOptions): Quick
     secondaryColor,
     fontFamily = '',
     bgColor = '',
-    borderRadius = 'rounded',
-    cardShadow = 'subtle',
+    borderRadius,
+    cardShadow,
+    preserveNativeShapeDefaults = false,
+    independentBackground = false,
     headingFontFamily = '',
   } = options
 
   const radiusEntry
     = BORDER_RADIUS_OPTIONS.find(option => option.value === borderRadius)
-      || BORDER_RADIUS_OPTIONS.find(option => option.value === 'rounded')
+      || (!preserveNativeShapeDefaults && borderRadius !== 'theme' ? BORDER_RADIUS_OPTIONS.find(option => option.value === 'rounded') : undefined)
   const shadowEntry
     = CARD_SHADOW_OPTIONS.find(option => option.value === cardShadow)
-      || CARD_SHADOW_OPTIONS.find(option => option.value === 'subtle')
+      || (!preserveNativeShapeDefaults && cardShadow !== 'theme' ? CARD_SHADOW_OPTIONS.find(option => option.value === 'subtle') : undefined)
 
   const variables: Record<string, string> = {
     '--quickstart-primary-color': primaryColor,
@@ -221,14 +224,18 @@ export function buildQuickStartVariableMap(options: QuickStartCssOptions): Quick
     variables['--quickstart-heading-font-family'] = headingFontFamily
   }
 
-  variables['--quickstart-gradient-bg-default']
-    = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`
+  if (primaryHsl && secondaryHsl) {
+    variables['--quickstart-gradient-bg-default']
+      = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`
+  }
 
   if (bgColor && COLOR_REGEX.test(bgColor)) {
     variables['--quickstart-bg-color'] = bgColor
-    variables['--quickstart-bg-image'] = 'none'
-    variables['--quickstart-bg-logo-url'] = 'none'
-    variables['--keycloak-bg-logo-url'] = 'none'
+    if (!independentBackground) {
+      variables['--quickstart-bg-image'] = 'none'
+      variables['--quickstart-bg-logo-url'] = 'none'
+      variables['--keycloak-bg-logo-url'] = 'none'
+    }
   }
 
   if (radiusEntry) {
@@ -246,7 +253,7 @@ export function buildQuickStartVariableMap(options: QuickStartCssOptions): Quick
 
 /** Render a variable map as an explicit CSS selector block — used by export's mode-aware scoping. */
 export function buildScopedQuickStartVariablesCss(selectors: string, result: QuickStartVariableMapResult): string {
-  const variableEntries = Object.entries(result.variables)
+  const variableEntries = Object.entries(result.variables).filter(([, value]) => Boolean(value))
   if (variableEntries.length === 0) {
     return ''
   }

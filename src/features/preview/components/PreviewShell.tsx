@@ -30,6 +30,7 @@ interface PreviewStyleParams {
   stylesCss: string
   frameworkOverridesCss: string
   quickStartBaseCss: string
+  preferStylesheetTokens: boolean
   googleFontUrls: string[]
   quickStartOverridesCss: string
   uploadedFontsCss: string
@@ -145,6 +146,7 @@ function applyPreviewStyles(params: PreviewStyleParams): void {
   const {
     doc,
     quickStartBaseCss,
+    preferStylesheetTokens,
     stylesCss,
     frameworkOverridesCss,
     quickStartOverridesCss,
@@ -161,8 +163,9 @@ function applyPreviewStyles(params: PreviewStyleParams): void {
 
   const styles = [
     ['preview-quick-start-base', quickStartBaseCss],
-    ['preview-theme-styles-inline', stylesCss],
-    ['preview-quick-start-overrides', quickStartOverridesCss],
+    ...preferStylesheetTokens
+      ? [['preview-quick-start-overrides', quickStartOverridesCss], ['preview-theme-styles-inline', stylesCss]] as const
+      : [['preview-theme-styles-inline', stylesCss], ['preview-quick-start-overrides', quickStartOverridesCss]] as const,
     ['preview-uploaded-fonts', uploadedFontsCss],
     ['preview-uploaded-images', uploadedImagesCss],
     ['preview-applied-assets', appliedAssetsCss],
@@ -256,7 +259,9 @@ export function PreviewShell({ onHorizontalSwipe }: PreviewShellProps = {}) {
     ? themeDocument.stylesCssFiles[customCssPath] ?? ''
     : ''
 
+  const preferStylesheetTokens = themeDocument.sourceThemeId === 'v3'
   const editorStyleParams = useMemo(() => ({
+    preferStylesheetTokens,
     quickStartBaseCss: themeDocument.isPresetTheme ? themeDocument.quickStartCss : '',
     googleFontUrls: editorCss.googleFontUrls,
     quickStartOverridesCss: editorCss.quickStartCss,
@@ -266,7 +271,7 @@ export function PreviewShell({ onHorizontalSwipe }: PreviewShellProps = {}) {
     frameworkBinding,
     frameworkOverridesCss,
     layoutId: themeDocument.layoutId,
-  }), [themeDocument.isPresetTheme, themeDocument.quickStartCss, frameworkBinding, frameworkOverridesCss, themeDocument.layoutId, editorCss.googleFontUrls, editorCss.quickStartCss, editorCss.uploadedFontsCss, editorCss.uploadedImagesCss, editorCss.appliedAssetsCss])
+  }), [preferStylesheetTokens, themeDocument.isPresetTheme, themeDocument.quickStartCss, frameworkBinding, frameworkOverridesCss, themeDocument.layoutId, editorCss.googleFontUrls, editorCss.quickStartCss, editorCss.uploadedFontsCss, editorCss.uploadedImagesCss, editorCss.appliedAssetsCss])
 
   const preparedSrcDoc = useMemo(
     () => preparePreviewSrcDoc(pageHtml, themeStylesPath),

@@ -16,10 +16,10 @@ body, body#keycloak-bg {
   margin: 0;
   padding: 0;
 }
-.kcLogin {
+:is(.kcLogin, [data-kc-part="layout"]) {
   display: contents;
 }
-.kcLoginClass:not(.kcLogin), .kcLoginContainer {
+.kcLoginClass:not(.kcLogin), :is(.kcLoginContainer, [data-kc-part="container"]) {
   box-sizing: border-box;
   position: relative;
   isolation: isolate;
@@ -38,21 +38,21 @@ body, body#keycloak-bg {
   border-radius: 0;
   box-shadow: none;
 }
-.kcLoginClass:not(.kcLogin)::before, .kcLoginContainer::before {
+.kcLoginClass:not(.kcLogin)::before, :is(.kcLoginContainer, [data-kc-part="container"])::before {
   content: '';
   position: absolute;
   inset-block: 0;
   inset-inline: 50% 0;
   z-index: -1;
   background-color: color-mix(in srgb, var(--quickstart-primary-color, #0f62fe) 45%, #161616);
-  background-image: var(--quickstart-bg-image, none);
+  background-image: var(--keycloak-bg-logo-url, var(--quickstart-bg-image, var(--keycloak-bg-default-image, none)));
   background-position: center;
   background-size: cover;
 }
-.kcLoginClass > .kcFormCardClass, .kcLoginContainer > .kcFormCardClass {
+.kcLoginClass > :is(.kcFormCardClass, [data-kc-part="card"]), :is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) {
   display: contents;
 }
-.kcFormCardClass > .kcFormHeaderClass {
+:is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
   grid-area: auto;
   grid-column: 1;
   grid-row: 3;
@@ -70,7 +70,7 @@ body, body#keycloak-bg {
   color: var(--kte-split-text);
   text-align: center;
 }
-.kcFormHeaderClass #kc-page-title {
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]) #kc-page-title {
   order: -1;
   flex: none;
   width: auto;
@@ -84,10 +84,10 @@ body, body#keycloak-bg {
 }
 /* Custom nests branding and title together. Expose both to the outer grid so the h1 heading
    and the page title stack directly above the form, both on the form side. */
-.kcFormCardClass > .kcFormHeaderClass:has(> #kc-header) {
+:is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]):has(> #kc-header) {
   display: contents;
 }
-.kcFormHeaderClass:has(> #kc-header) > #kc-page-title {
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]):has(> #kc-header) > #kc-page-title {
   grid-column: 1;
   grid-row: 3;
   justify-self: center;
@@ -95,8 +95,8 @@ body, body#keycloak-bg {
   max-width: 30rem;
   margin: 0 0 1.5rem;
 }
-.kcLoginClass > #kc-header, .kcLoginContainer > #kc-header,
-.kcFormHeaderClass > #kc-header {
+.kcLoginClass > #kc-header, :is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header,
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]) > #kc-header {
   grid-area: auto;
   grid-column: 1;
   grid-row: 2;
@@ -125,7 +125,7 @@ body, body#keycloak-bg {
   line-height: 1.5;
   opacity: 0.8;
 }
-.kcFormCardClass > #kc-content {
+:is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
   grid-area: auto;
   grid-column: 1;
   grid-row: 4;
@@ -149,9 +149,9 @@ body, body#keycloak-bg {
   height: auto;
 }
 /* Locale controls stay in the branding panel, outside the form's reading order. */
-.kcFormCardClass .kcLocaleMainClass,
-.kcFormCardClass .kcLoginMainHeaderUtilities,
-.kcFormCardClass .kc-footer-language {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLocaleMainClass,
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeaderUtilities,
+:is(.kcFormCardClass, [data-kc-part="card"]) .kc-footer-language {
   position: absolute;
   top: 1.5rem;
   inset-inline-start: calc(50% + var(--kte-split-inset));
@@ -194,7 +194,7 @@ body, body#keycloak-bg {
 .kcLoginMainHeaderUtilities > .kcInputClass::before,
 .kcLoginMainHeaderUtilities > .kcInputClass::after,
 .kcLoginMainHeaderUtilities .kcFormControlUtilClass { display: none; }
-.kcFormCardClass .kc-footer-legal-links {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kc-footer-legal-links {
   position: static;
   width: auto;
   display: flex;
@@ -218,29 +218,29 @@ body > .kc-footer-legal-links {
 body > .kc-footer-legal-links a { color: #fff; }
 
 @media (max-width: 900px) {
-  .kcLoginClass:not(.kcLogin), .kcLoginContainer {
+  .kcLoginClass:not(.kcLogin), :is(.kcLoginContainer, [data-kc-part="container"]) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 0 auto auto auto;
   }
-  .kcLoginClass:not(.kcLogin)::before, .kcLoginContainer::before { display: none; }
-  .kcFormCardClass > .kcFormHeaderClass,
-  .kcFormHeaderClass:has(> #kc-header) > #kc-page-title,
-  .kcFormCardClass > #kc-content,
-  .kcLoginClass > #kc-header, .kcLoginContainer > #kc-header,
-  .kcFormHeaderClass > #kc-header {
+  .kcLoginClass:not(.kcLogin)::before, :is(.kcLoginContainer, [data-kc-part="container"])::before { display: none; }
+  :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]),
+  :is(.kcFormHeaderClass, [data-kc-part="card-header"]):has(> #kc-header) > #kc-page-title,
+  :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]),
+  .kcLoginClass > #kc-header, :is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header,
+  :is(.kcFormHeaderClass, [data-kc-part="card-header"]) > #kc-header {
     grid-column: 1;
   }
-  .kcLoginClass > #kc-header, .kcLoginContainer > #kc-header,
-  .kcFormHeaderClass > #kc-header {
+  .kcLoginClass > #kc-header, :is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header,
+  :is(.kcFormHeaderClass, [data-kc-part="card-header"]) > #kc-header {
     margin-top: 6rem;
   }
-  .kcFormCardClass > .kcFormHeaderClass,
-  .kcFormHeaderClass:has(> #kc-header) > #kc-page-title {
+  :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]),
+  :is(.kcFormHeaderClass, [data-kc-part="card-header"]):has(> #kc-header) > #kc-page-title {
     margin-top: 0;
   }
-  .kcFormCardClass .kcLocaleMainClass,
-  .kcFormCardClass .kcLoginMainHeaderUtilities,
-  .kcFormCardClass .kc-footer-language {
+  :is(.kcFormCardClass, [data-kc-part="card"]) .kcLocaleMainClass,
+  :is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeaderUtilities,
+  :is(.kcFormCardClass, [data-kc-part="card"]) .kc-footer-language {
     inset-inline-start: var(--kte-split-inset);
     inset-inline-end: auto;
   }

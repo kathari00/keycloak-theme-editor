@@ -13,6 +13,7 @@ import { createCssEditorExtensions } from '../lib/codemirror-config'
 import { cssFileDisplayName, frameworkCustomCssPath, isFrameworkCustomCssFile, QUICK_START_CSS_PATH } from '../lib/css-files'
 import { getFrameworkCssCompletions } from '../lib/framework-bindings/css-completions'
 import { useFrameworkBinding } from '../lib/framework-bindings/use-framework-binding'
+import { discoverThemeCssVariables } from '../lib/quickstart-variable-registry'
 
 interface CssEditorImageAsset {
   name: string
@@ -104,6 +105,10 @@ export default function StylingPanel() {
   const customCssPath = frameworkCustomCssPath(themeDocument.frameworkId)
   const frameworkBinding = useFrameworkBinding(themeDocument.frameworkId, themeDocument.bootstrapVariantId)
   const frameworkCompletions = useMemo(() => getFrameworkCssCompletions(frameworkBinding), [frameworkBinding])
+  const themeVariables = useMemo(
+    () => discoverThemeCssVariables(Object.values(stylesCssFiles).join('\n')),
+    [stylesCssFiles],
+  )
   const filePaths = customCssPath
     ? [customCssPath, QUICK_START_CSS_PATH]
     : Object.keys(stylesCssFiles).filter(path => !isFrameworkCustomCssFile(path))
@@ -156,6 +161,7 @@ export default function StylingPanel() {
     },
     undefined,
     frameworkCompletions,
+    themeVariables,
   )
 
   const {

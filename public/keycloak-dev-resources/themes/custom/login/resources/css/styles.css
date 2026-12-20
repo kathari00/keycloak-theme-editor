@@ -305,36 +305,12 @@ html.kcDarkModeClass #kc-totp-supported-apps > li {
   box-sizing: border-box;
   padding: 2rem;
   background-color: transparent;
-  background-image: var(--quickstart-bg-image);
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover;
 }
 
 @media (max-width: 768px) {
   .kcLogin {
     padding: 1rem;
   }
-}
-
-html:not(.pf-v5-theme-dark):not(.kcDarkModeClass) body .kcLogin,
-html:not(.pf-v5-theme-dark):not(.kcDarkModeClass) body#keycloak-bg .kcLogin,
-html:not(.pf-v5-theme-dark):not(.kcDarkModeClass) body .kcLoginClass,
-html:not(.pf-v5-theme-dark):not(.kcDarkModeClass) body#keycloak-bg .kcLoginClass {
-  background-color: var(--quickstart-bg-color);
-  background-image: var(--quickstart-bg-image);
-}
-
-html.pf-v5-theme-dark body .kcLogin,
-html.pf-v5-theme-dark body#keycloak-bg .kcLogin,
-html.pf-v5-theme-dark body .kcLoginClass,
-html.pf-v5-theme-dark body#keycloak-bg .kcLoginClass,
-html.kcDarkModeClass body .kcLogin,
-html.kcDarkModeClass body#keycloak-bg .kcLogin,
-html.kcDarkModeClass body .kcLoginClass,
-html.kcDarkModeClass body#keycloak-bg .kcLoginClass {
-  background-color: var(--quickstart-bg-color-dark);
-  background-image: var(--quickstart-bg-image);
 }
 
 #confirmOverride {
@@ -2084,7 +2060,6 @@ html.kcDarkModeClass,
 html.kcDarkModeClass body,
 html.kcDarkModeClass body#keycloak-bg {
   background-color: var(--quickstart-bg-color-dark);
-  background-image: var(--quickstart-bg-image);
 }
 
 #kc-registration-container a,
@@ -2099,9 +2074,13 @@ html.kcDarkModeClass body#keycloak-bg {
   border-bottom-right-radius: var(--quickstart-border-radius);
 }
 
-:root {
-  --quickstart-bg-logo-url: none;
-  --keycloak-bg-logo-url: none;
+body,
+body#keycloak-bg {
+  background-image: var(--keycloak-bg-logo-url, var(--quickstart-bg-image, none));
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
 }
 
 html body .pf-v5-c-login {

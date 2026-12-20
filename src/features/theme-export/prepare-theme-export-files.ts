@@ -11,9 +11,12 @@ import {
   DEFAULT_IMPRINT_LABEL,
 } from '../editor/stores/preset-store'
 import { DEFAULT_LOCALE_TAG } from '../i18n/locale-catalog'
+import { usesLoginBackgroundToken } from '../keycloak-theme/background-token'
 import {
   THEME_MESSAGES_EN_PATH,
   THEME_PROPERTIES_PATH,
+  THEME_QUICK_START_CSS_PATH,
+  THEME_STYLES_CSS_PATH,
   themeLoginPath,
   themeMessagesLocalePath,
 } from '../keycloak-theme/paths'
@@ -36,6 +39,7 @@ import {
   mergeCssImports,
   stripDataKcStateAttributes,
 } from './css-export-utils'
+import { fetchThemeCssImages } from './theme-css-resources'
 
 export interface PrepareThemeExportFilesParams {
   themeDocument: ThemeDocument
@@ -316,6 +320,7 @@ export async function prepareThemeExportFiles(
   ])
 
   const sourceThemeQuickStartCss = themeDocument.quickStartCss.trim() || (themeQuickStartCssResponse.ok
+    && !themeQuickStartCssResponse.headers.get('Content-Type')?.startsWith('text/html')
     ? (await themeQuickStartCssResponse.text()).trim()
     : '')
   const exportQuickSettingsByMode = themeDocumentToExportQuickSettingsByMode(themeDocument, sourceThemeQuickStartCss, {
@@ -331,14 +336,21 @@ export async function prepareThemeExportFiles(
       }
     }
   }
-  const quickStartCssParts = buildModeAwareQuickStartCssParts(exportQuickSettingsByMode, Boolean(themeDocument.assets.appliedAssets.logo))
-  const editorCss = await extractEditorCssContext(themeDocument, quickStartCssParts.sharedCss)
+  const editorCss = await extractEditorCssContext(themeDocument, '')
+  const independentBackground = usesLoginBackgroundToken(editorCss.presetCss)
+  const isV3 = resolvedThemeId === 'v3'
+  const quickStartCssParts = buildModeAwareQuickStartCssParts(exportQuickSettingsByMode, Boolean(themeDocument.assets.appliedAssets.logo), {
+    independentBackground,
+    preserveNativeShapeDefaults: isV3,
+  })
+  editorCss.colorPresetCss = quickStartCssParts.sharedCss
   const payload = assembleExportPayload({
     sourceCss: editorCss.presetCss,
     appliedAssets: themeDocument.assets.appliedAssets,
     uploadedAssets: themeDocument.assets.uploadedAssets,
     editorCssContext: editorCss,
     assetResolutionCss: quickStartCssParts.variablesCss,
+    independentBackground,
   })
   const payloadCssParts = extractCssImports(payload.generatedCss)
 
@@ -388,14 +400,25 @@ export async function prepareThemeExportFiles(
     exportProperties = upsertPropertiesLine(exportProperties, 'styles', `css/quick-start.css css/styles.css ${customCssPath}`)
   }
 
+  const quickStartCss = [sourceThemeQuickStartCss, quickStartCssParts.variablesCss].filter(Boolean).join('\n\n')
+  if (isV3 && quickStartCss) {
+    const styles = exportProperties.match(/^styles\s*=(.*)$/m)?.[1]?.trim().split(/\s+/).filter(Boolean) ?? [THEME_STYLES_CSS_PATH]
+    exportProperties = upsertPropertiesLine(exportProperties, 'styles', [...new Set([THEME_QUICK_START_CSS_PATH, ...styles])].join(' '))
+  }
+  const extraBlobs = isV3
+    ? await fetchThemeCssImages(resolvedThemeId, exportStylesCssFiles ?? {
+        [THEME_STYLES_CSS_PATH]: combinedStylesCss,
+      })
+    : undefined
   return {
     themeName,
     properties: exportProperties,
+    ...(extraBlobs && Object.keys(extraBlobs).length ? { extraBlobs } : {}),
     replaceTemplateOverrides: true,
     colorModeScript,
     templateFtl: stripDataKcStateAttributes(templateFtl),
     footerFtl: footerFtl ? stripDataKcStateAttributes(footerFtl) : footerFtl,
-    quickStartCss: [sourceThemeQuickStartCss, quickStartCssParts.variablesCss].filter(Boolean).join('\n\n'),
+    quickStartCss,
     stylesCss: combinedStylesCss,
     stylesCssFiles: exportStylesCssFiles,
     messagesContent,

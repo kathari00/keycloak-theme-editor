@@ -6,6 +6,14 @@ import { fetchDefaultAssetBlobs } from '../default-asset-blobs'
 import { buildFolderZipBlob, buildJarBlob, downloadBlob, saveWithFilePicker, writeToDirectory } from '../jar-export-service'
 import { prepareThemeExportFiles } from '../prepare-theme-export-files'
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  for (const byte of bytes)
+    binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
 export type ThemeExportTask = 'jar' | 'quick' | 'save' | null
 
 interface DirectoryPickerWindow extends Window {
@@ -50,7 +58,7 @@ export function useThemeExportActions(params: UseThemeExportActionsParams) {
       const extraBlobs = await fetchDefaultAssetBlobs(exportVariantId, defaultAssets)
       const params: JarBuildParams = {
         ...writeParams,
-        extraBlobs,
+        extraBlobs: { ...writeParams.extraBlobs, ...extraBlobs },
       }
 
       const blob = await buildJarBlob(params)
@@ -130,10 +138,14 @@ export function useThemeExportActions(params: UseThemeExportActionsParams) {
     let closeOnSuccess = false
     try {
       const writeParams = await prepareThemeExportFiles({ themeDocument, themeName })
+      const { extraBlobs, ...serializable } = writeParams
+      const themeImages = Object.fromEntries(await Promise.all(
+        Object.entries(extraBlobs ?? {}).map(async ([path, blob]) => [path, await blobToBase64(blob)]),
+      ))
       const response = await fetch('/api/save-theme', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ variantId: exportVariantId, ...writeParams }),
+        body: JSON.stringify({ variantId: exportVariantId, ...serializable, themeImages }),
       })
       const result = await response.json()
       if (!result.success) {

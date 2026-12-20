@@ -2,7 +2,7 @@ import type { QuickSettingsMode } from '../lib/quick-settings'
 import type { PresetState, QuickSettingsStyle, QuickSettingsStylesByMode } from '../stores/types'
 import { getThemeStorageKey } from '../lib/quick-settings'
 import { coreStore } from '../stores/core-store'
-import { presetStore } from '../stores/preset-store'
+import { NATIVE_LOGIN_STYLE, presetStore } from '../stores/preset-store'
 import { buildThemeQuickStartDefaults } from './css-variable-reader'
 
 type QuickSettingsStyleKey = keyof QuickSettingsStyle
@@ -136,7 +136,9 @@ export function applyQuickSettingsStyleMode(params: {
   presetStore.setState((state) => {
     const currentStyle = getQuickSettingsStyleFromPresetState(state)
     const existingThemeStyles = state.quickSettingsStylesByThemeMode[themeKey] ?? {}
-    const cssStyles = params.sourceCss ? buildQuickSettingsStylesByModeFromCss(params.sourceCss) : null
+    const cssStyles = params.sourceCss
+      ? buildQuickSettingsStylesByModeFromCss(params.sourceCss)
+      : themeKey === 'v3' ? { light: NATIVE_LOGIN_STYLE, dark: NATIVE_LOGIN_STYLE } : null
     const nextThemeStyles: QuickSettingsStylesByMode = { ...existingThemeStyles }
 
     if (cssStyles) {

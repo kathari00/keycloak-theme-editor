@@ -9,6 +9,7 @@ import {
   isCuratedLocale,
   localeTagForPropertiesSuffix,
 } from '../i18n/locale-catalog'
+import { usesLoginBackgroundToken } from '../keycloak-theme/background-token'
 import {
   THEME_FAVICON_RESOURCE_PATH,
   THEME_MESSAGES_DEFAULT_PATH,
@@ -303,7 +304,7 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
 
   const allCss = joinCssBlocks([quickStartCss, rawStylesCss])
   const { applied: appliedAssets } = parseAppliedAssetsFromCss(allCss, importedAssets)
-  const hasExplicitBackgroundColor = hasExplicitQuickStartBackgroundColor(allCss)
+  const hasExplicitBackgroundColor = !usesLoginBackgroundToken(rawStylesCss) && hasExplicitQuickStartBackgroundColor(allCss)
   if (hasExplicitBackgroundColor) {
     delete appliedAssets.background
   }

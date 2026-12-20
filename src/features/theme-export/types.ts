@@ -41,7 +41,7 @@ export interface AssembleThemeFilesParams {
 
 export type JarBuildParams = AssembleThemeFilesParams
 
-export type DirectoryWriteParams = Omit<AssembleThemeFilesParams, 'extraBlobs'>
+export type DirectoryWriteParams = AssembleThemeFilesParams
 
 export interface ImportedQuickSettingsByMode {
   light?: Partial<QuickSettings>

@@ -1,8 +1,10 @@
 import type { AppliedAssets, ThemeAssetTarget, UploadedAsset } from '../../assets/types'
 import { NONE_ASSET_ID } from '../../assets/types'
+import { usesLoginBackgroundToken } from '../../keycloak-theme/background-token'
 import { getThemeStorageKey } from '../lib/quick-settings'
 import { assetStore } from '../stores/asset-store'
 import { presetStore } from '../stores/preset-store'
+import { themeStore } from '../stores/theme-store'
 import { historyActions } from './history-actions'
 import { applyQuickSettingsStyleUpdate } from './quick-settings-style-state'
 
@@ -50,6 +52,29 @@ export const assetActions = {
       appliedAssets,
       appliedAssetsByTheme: withThemeAppliedAssets(state.appliedAssetsByTheme, themeKey, appliedAssets),
     }))
+  },
+
+  setBackgroundImageMode: (mode: 'default' | 'none') => {
+    const themeKey = getActiveThemeAssetKey()
+    const { appliedAssets, appliedAssetsByTheme } = assetStore.getState()
+    const background = mode === 'none' ? NONE_ASSET_ID : undefined
+    if (appliedAssets.background === background)
+      return
+    const next = { ...appliedAssets }
+    if (background)
+      next.background = background
+    else
+      delete next.background
+    const previousState = { appliedAssets, appliedAssetsByTheme }
+    const nextState = {
+      appliedAssets: next,
+      appliedAssetsByTheme: withThemeAppliedAssets(appliedAssetsByTheme, themeKey, next),
+    }
+    historyActions.addUndoRedoAction({
+      undo: () => assetStore.setState(previousState),
+      redo: () => assetStore.setState(nextState),
+    })
+    assetStore.setState(nextState)
   },
 
   addUploadedAsset: (asset: UploadedAsset) => {
@@ -171,7 +196,7 @@ export const assetActions = {
       return
 
     const oldBgColor = presetStore.getState().colorPresetBgColor || ''
-    const clearBgColor = target === 'background' && Boolean(oldBgColor)
+    const clearBgColor = target === 'background' && Boolean(oldBgColor) && !usesLoginBackgroundToken(themeStore.getState().stylesCss)
 
     const setActiveModeBackgroundColor = (colorPresetBgColor: string) => {
       if (presetStore.getState().colorPresetBgColor === colorPresetBgColor) {

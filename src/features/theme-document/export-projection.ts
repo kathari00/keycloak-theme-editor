@@ -7,6 +7,7 @@ import type {
 import type { ImportedQuickSettingsByMode } from '../theme-export/types'
 import type { ThemeDocument } from './types'
 import { buildThemeQuickStartDefaults } from '../editor/actions/css-variable-reader'
+import { NATIVE_LOGIN_STYLE } from '../editor/stores/preset-store'
 import { DEFAULT_LOCALE_TAG, isCuratedLocale } from '../i18n/locale-catalog'
 
 type SharedExportContentSettings = QuickStartContentSettings
@@ -62,13 +63,16 @@ function getModeQuickSettingsStyle(
   quickStartCss: string,
   mode: 'light' | 'dark',
 ): QuickSettingsStyle {
-  const themeDefaults = buildThemeQuickStartDefaults(quickStartCss, mode)
+  const themeDefaults = !quickStartCss && document.sourceThemeId === 'v3'
+    ? NATIVE_LOGIN_STYLE
+    : buildThemeQuickStartDefaults(quickStartCss, mode)
   return {
     ...getDocumentQuickSettingsStyle(document),
     colorPresetId: themeDefaults.colorPresetId,
     colorPresetPrimaryColor: themeDefaults.colorPresetPrimaryColor,
     colorPresetSecondaryColor: themeDefaults.colorPresetSecondaryColor,
     colorPresetBgColor: themeDefaults.colorPresetBgColor,
+    ...(document.sourceThemeId === 'v3' ? themeDefaults : {}),
     ...document.quickSettingsStylesByMode[mode],
   }
 }

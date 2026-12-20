@@ -54,8 +54,8 @@ describe('layoutOptions', () => {
     const css = readFileSync(resolve('public/keycloak-dev-resources/layouts/horizontal/layout.css'), 'utf8')
 
     expect(css).toContain('.kcLoginClass:not(.kcLogin) .kcLocaleMainClass')
-    expect(css).toContain('.kcFormCardClass .kc-footer-language')
-    expect(css).toContain('.kcFormCardClass .kcLoginMainHeaderUtilities')
+    expect(css).toContain('[data-kc-part="card"]) .kc-footer-language')
+    expect(css).toContain('[data-kc-part="card"]) .kcLoginMainHeaderUtilities')
     expect(css).toContain('top: calc(100% + 0.75rem);')
     expect(css).toContain('.kc-footer-legal-links:has(a:not([style*=\'display: none\']))')
     expect(css).toContain('gap: 1.5rem;')

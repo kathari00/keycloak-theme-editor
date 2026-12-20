@@ -14,6 +14,15 @@ export const DEFAULT_QUICK_SETTINGS_STYLE: QuickSettingsStyle = {
   colorPresetHeadingFontFamily: 'custom',
 }
 
+export const NATIVE_LOGIN_STYLE: QuickSettingsStyle = {
+  ...DEFAULT_QUICK_SETTINGS_STYLE,
+  colorPresetId: 'custom',
+  colorPresetPrimaryColor: '',
+  colorPresetSecondaryColor: '',
+  colorPresetBorderRadius: 'theme',
+  colorPresetCardShadow: 'theme',
+}
+
 export const DEFAULT_IMPRINT_LABEL = 'Imprint'
 export const DEFAULT_DATA_PROTECTION_LABEL = 'Data Protection'
 
@@ -37,7 +46,7 @@ export function createDefaultPresetState(): PresetState {
     frameworkIdByTheme: {},
     bootstrapVariantIdByTheme: {},
     layoutIdByTheme: {},
-    ...DEFAULT_QUICK_SETTINGS_STYLE,
+    ...(DEFAULT_THEME_ID === 'v3' ? NATIVE_LOGIN_STYLE : DEFAULT_QUICK_SETTINGS_STYLE),
     ...DEFAULT_QUICK_START_CONTENT,
   }
 }

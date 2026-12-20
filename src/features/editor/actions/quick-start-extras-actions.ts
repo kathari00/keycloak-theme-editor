@@ -2,9 +2,11 @@ import type { AppliedAssets } from '../../assets/types'
 import type { QuickSettingsMode } from '../lib/quick-settings'
 import type { QuickSettingsStyle } from '../stores/types'
 import type { QuickStartExtrasUpdate } from './css-variable-reader'
+import { usesLoginBackgroundToken } from '../../keycloak-theme/background-token'
 import { COLOR_REGEX, CUSTOM_PRESET_ID } from '../lib/quick-start-css'
 import { assetStore } from '../stores/asset-store'
 import { presetStore } from '../stores/preset-store'
+import { themeStore } from '../stores/theme-store'
 import { getQuickStartExtrasState, withoutUndefinedValues } from './css-variable-reader'
 import { historyActions } from './history-actions'
 import {
@@ -146,9 +148,10 @@ export const quickStartExtrasActions = {
       && COLOR_REGEX.test(presetNewValues.colorPresetBgColor),
     )
     const bgColorChanged = 'colorPresetBgColor' in update
+    const replacesBackgroundImage = hasBgColor && bgColorChanged && !usesLoginBackgroundToken(themeStore.getState().stylesCss)
     const assetOldValues = { appliedAssets: prevAsset.appliedAssets }
     const { background: _background, ...appliedWithoutBg } = prevAsset.appliedAssets
-    const nextAppliedAssets: AppliedAssets = hasBgColor && bgColorChanged ? appliedWithoutBg : prevAsset.appliedAssets
+    const nextAppliedAssets: AppliedAssets = replacesBackgroundImage ? appliedWithoutBg : prevAsset.appliedAssets
     const assetNewValues = { appliedAssets: nextAppliedAssets }
     const { colorPresetBgColor: oldBgColor, ...oldPresetWithoutBg } = presetOldValues
     const { colorPresetBgColor: newBgColor, ...newPresetWithoutBg } = presetNewValues
@@ -175,7 +178,7 @@ export const quickStartExtrasActions = {
         },
         redo: () => {
           applyQuickStartExtrasPatch(redoSlice)
-          if (hasBgColor && bgColorChanged) {
+          if (replacesBackgroundImage) {
             assetStore.setState(assetNewValues)
           }
         },
@@ -185,7 +188,7 @@ export const quickStartExtrasActions = {
     }
 
     applyQuickStartExtrasPatch(presetNewValues)
-    if (hasBgColor && bgColorChanged) {
+    if (replacesBackgroundImage) {
       assetStore.setState(assetNewValues)
     }
   },

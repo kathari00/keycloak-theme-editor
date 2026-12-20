@@ -67,7 +67,7 @@ function syncDefaultAppliedAssetForTheme(
     }))
   }
   if (hasActiveBackgroundColor) {
-    if (currentAssetId && (!hasCurrentAsset || currentAsset?.isDefault)) {
+    if (currentAssetId && !isExplicitlyCleared && (!hasCurrentAsset || currentAsset?.isDefault)) {
       const { [category]: _removed, ...rest } = appliedAssets
       setAppliedAssetsForCurrentTheme(rest)
     }

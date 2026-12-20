@@ -10,7 +10,6 @@ import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { GOOGLE_FONTS } from '../../assets/google-fonts'
-import { QUICK_START_EDITOR_CSS_VARIABLES } from './quickstart-variable-registry'
 
 // CSS properties with descriptions for autocomplete
 const cssProperties = [
@@ -97,19 +96,6 @@ const commonValues: Record<string, string[]> = {
   'border-style': ['none', 'solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'inset', 'outset'],
   'background-size': ['auto', 'cover', 'contain'],
 }
-
-const THEME_CSS_VARS: CssEditorVariable[] = [
-  { name: '--keycloak-logo-url', detail: 'Theme var' },
-  { name: '--keycloak-bg-logo-url', detail: 'Theme var' },
-  { name: '--keycloak-logo-height', detail: 'Theme var' },
-  { name: '--keycloak-logo-width', detail: 'Theme var' },
-]
-
-const CSS_EDITOR_CSS_VARS = [...QUICK_START_EDITOR_CSS_VARIABLES, ...THEME_CSS_VARS]
-
-export const COLOR_CSS_VARIABLE_NAMES = CSS_EDITOR_CSS_VARS
-  .filter(v => v.isColor)
-  .map(v => v.name)
 
 const SELECTOR_SNIPPETS: Array<{ label: string, apply: string, info: string }> = [
   {
@@ -579,6 +565,7 @@ export function createCssEditorExtensions(
   customHistory?: CssEditorCustomHistory,
   colorValues: Map<string, string> = new Map(),
   frameworkCompletions?: FrameworkCssCompletions,
+  themeVariables: CssEditorVariable[] = [],
 ): Extension[] {
   const customHistoryKeymap: KeyBinding[] = []
   if (customHistory?.undo) {
@@ -617,9 +604,9 @@ export function createCssEditorExtensions(
         buildSelectorCompletions(availableIdentifiers, uniqueSelector, frameworkCompletions?.identifiers, frameworkCompletions?.label),
         context => cssPropertyCompletions(context, frameworkCompletions?.variables),
         cssValueCompletions,
-        buildCssVariableCompletions([...CSS_EDITOR_CSS_VARS, ...frameworkCompletions?.variables ?? []]),
+        buildCssVariableCompletions([...themeVariables, ...frameworkCompletions?.variables ?? []]),
         buildColorVariableCompletions(
-          CSS_EDITOR_CSS_VARS.filter(v => v.isColor),
+          themeVariables.filter(v => v.isColor),
           colorValues,
         ),
         buildFontFamilyCompletions(customFontFamilies),

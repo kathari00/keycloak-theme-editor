@@ -4,7 +4,7 @@
    resolves cleanly since the two sheets set disjoint property sets. */
 
 /* v2's outer container becomes the split card instead of PatternFly's branding/main grid. */
-.kcLoginContainer {
+:is(.kcLoginContainer, [data-kc-part="container"]) {
   box-sizing: border-box;
   width: min(1040px, calc(100vw - 2rem));
   max-width: 1040px;
@@ -26,7 +26,7 @@
 
 /* The outer grid now supplies the card padding and chrome. Reset PatternFly's nested
    body padding and put its blue accent on the whole panel, not just the title column. */
-.kcLogin > .kcLoginContainer {
+:is(.kcLogin, [data-kc-part="layout"]) > :is(.kcLoginContainer, [data-kc-part="container"]) {
   align-self: center;
   background-color: var(--pf-v5-c-login__main--BackgroundColor, var(--pf-v5-global--BackgroundColor--100, #fff));
   color: var(--pf-v5-global--Color--100, #151515);
@@ -34,48 +34,48 @@
   row-gap: 1rem;
 }
 
-.kcLoginContainer > .kcFormCardClass > .kcFormHeaderClass {
+:is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
   border-top: 0;
 }
 
-.kcLoginContainer > .kcFormCardClass > #kc-content {
+:is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
   padding: 0;
   min-width: 0;
   height: auto;
 }
 
-.kcLoginContainer #kc-content-wrapper {
+:is(.kcLoginContainer, [data-kc-part="container"]) #kc-content-wrapper {
   height: auto;
   min-height: 0;
 }
 
-.kcLoginContainer > #kc-header {
+:is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header {
   padding: 0;
   min-width: 0;
 }
 
-.kcLoginContainer #kc-header-wrapper,
-.kcLoginContainer .kc-logo-text,
-.kcLoginContainer #kc-header-wrapper::before {
+:is(.kcLoginContainer, [data-kc-part="container"]) #kc-header-wrapper,
+:is(.kcLoginContainer, [data-kc-part="container"]) .kc-logo-text,
+:is(.kcLoginContainer, [data-kc-part="container"]) #kc-header-wrapper::before {
   margin-inline: auto;
   max-width: 100%;
   text-align: center;
 }
 
 /* PatternFly draws form-control borders with pseudo-elements even on the locale wrapper. */
-.kcLoginContainer .kcLoginMainHeaderUtilities > .kcInputClass::before,
-.kcLoginContainer .kcLoginMainHeaderUtilities > .kcInputClass::after {
+:is(.kcLoginContainer, [data-kc-part="container"]) .kcLoginMainHeaderUtilities > .kcInputClass::before,
+:is(.kcLoginContainer, [data-kc-part="container"]) .kcLoginMainHeaderUtilities > .kcInputClass::after {
   display: none;
 }
 
-.kcLoginContainer .kc-footer-legal-links:has(a:not([style*='display: none'])) {
+:is(.kcLoginContainer, [data-kc-part="container"]) .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   flex-direction: row;
   flex-wrap: wrap;
   width: auto;
   margin: 0;
 }
 
-.kcFormCardClass {
+:is(.kcFormCardClass, [data-kc-part="card"]) {
   box-sizing: border-box;
   width: 100%;
   max-width: 1040px;
@@ -150,17 +150,17 @@ body#keycloak-bg {
 }
 
 /* Custom already emits a native select in its footer; anchor it immediately below the card. */
-.kcFormCardClass,
-.kcFormCardClass:has(.kc-footer-language) {
+:is(.kcFormCardClass, [data-kc-part="card"]),
+:is(.kcFormCardClass, [data-kc-part="card"]):has(.kc-footer-language) {
   position: static;
 }
 
-.kcFormCardClass .kcFormHeaderClass,
-.kcFormCardClass .kcLoginMainHeader {
+:is(.kcFormCardClass, [data-kc-part="card"]) :is(.kcFormHeaderClass, [data-kc-part="card-header"]),
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeader {
   position: static;
 }
 
-.kcFormCardClass .kc-footer-language {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kc-footer-language {
   position: absolute;
   top: calc(100% + 0.75rem);
   right: auto;
@@ -171,7 +171,7 @@ body#keycloak-bg {
 }
 
 /* v2 renders its locale select as a header utility, so move that utility below as well. */
-.kcFormCardClass .kcLoginMainHeaderUtilities {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeaderUtilities {
   position: absolute;
   top: calc(100% + 0.75rem);
   right: auto;
@@ -181,7 +181,7 @@ body#keycloak-bg {
   justify-self: start;
 }
 
-.kcFormCardClass .kcLoginMainHeaderUtilities > .kcInputClass {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeaderUtilities > .kcInputClass {
   display: block;
   width: auto;
   padding: 0;
@@ -190,13 +190,13 @@ body#keycloak-bg {
   box-shadow: none;
 }
 
-.kcFormCardClass .kcLoginMainHeaderUtilities .kcFormControlUtilClass {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kcLoginMainHeaderUtilities .kcFormControlUtilClass {
   display: none;
 }
 
 /* Keep legal links on the opposite side of the same under-panel utility row. The generated Base
    wrapper is a body sibling, while Custom/v2 render it inside their main footer. */
-.kcFormCardClass .kc-footer-legal-links:has(a:not([style*='display: none'])) {
+:is(.kcFormCardClass, [data-kc-part="card"]) .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   position: absolute;
   top: calc(100% + 0.75rem);
   right: 0;
@@ -234,22 +234,22 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   color: var(--kte-text, var(--bs-body-color, #212529));
 }
 
-.kcLoginClass:not(.kcLogin) > .kcFormCardClass {
+.kcLoginClass:not(.kcLogin) > :is(.kcFormCardClass, [data-kc-part="card"]) {
   display: contents;
 }
 
 /* v2 also keeps its branding header outside the main card. Make its outer login container the
    grid/card so that header can occupy the left column instead of floating above the panel. */
-.kcLoginContainer > .kcFormCardClass {
+:is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) {
   display: contents;
 }
 
-.kcLoginClass:not(.kcLogin) > .kcFormCardClass > .kcFormHeaderClass {
+.kcLoginClass:not(.kcLogin) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
   grid-column: 1;
   grid-row: 1;
 }
 
-.kcLoginContainer > .kcFormCardClass > .kcFormHeaderClass {
+:is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
   grid-area: auto;
   grid-column: 1;
   grid-row: 1;
@@ -258,7 +258,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
 /* Registration inputs already carry their own asterisks. Keeping the separate "required fields"
    legend in the branding rail interrupts the title -> realm -> client hierarchy and adds no new
    information in this layout. */
-.kcLoginClass:not(.kcLogin) .kcFormHeaderClass .kcLabelWrapperClass.subtitle {
+.kcLoginClass:not(.kcLogin) :is(.kcFormHeaderClass, [data-kc-part="card-header"]) .kcLabelWrapperClass.subtitle {
   display: none;
 }
 
@@ -270,7 +270,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   align-self: start;
 }
 
-.kcLoginContainer > #kc-header {
+:is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header {
   grid-area: auto;
   grid-column: 1;
   grid-row: 2;
@@ -279,25 +279,25 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   align-self: start;
 }
 
-.kcLoginClass:not(.kcLogin) > .kcFormCardClass > #kc-content {
+.kcLoginClass:not(.kcLogin) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
   grid-column: 2;
   grid-row: 1 / span 2;
 }
 
-.kcLoginContainer > .kcFormCardClass > #kc-content {
+:is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
   grid-area: auto;
   grid-column: 2;
   grid-row: 1 / span 2;
 }
 
 @media (max-width: 900px) {
-  .kcFormCardClass {
+  :is(.kcFormCardClass, [data-kc-part="card"]) {
     grid-template-columns: 1fr;
     row-gap: 1.25rem;
   }
 }
 
-.kcFormHeaderClass {
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
   grid-column: 1;
   padding: 0;
   margin: 0;
@@ -310,7 +310,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   gap: 20px;
 }
 
-.kcFormHeaderClass .kcContentWrapperClass {
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]) .kcContentWrapperClass {
   display: flex;
   flex-direction: column-reverse;
   align-items: stretch;
@@ -318,7 +318,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
   width: 100%;
 }
 
-.kcFormHeaderClass #kc-page-title {
+:is(.kcFormHeaderClass, [data-kc-part="card-header"]) #kc-page-title {
   overflow-wrap: anywhere;
   /* Left, as upstream base renders it. Only the realm and client names are centered. */
   text-align: start;
@@ -326,11 +326,11 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
 
 /* Custom places the name header before its page title in source order. Reorder those two flex
    children so all presets share the same title -> realm -> client hierarchy. */
-.kcFormCardClass > .kcFormHeaderClass > #kc-page-title {
+:is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) > #kc-page-title {
   order: 1;
 }
 
-.kcFormCardClass > .kcFormHeaderClass > #kc-header {
+:is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) > #kc-header {
   order: 2;
 }
 
@@ -375,7 +375,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
 @media (min-width: 901px) {
   /* Presets attach width rules to different wrappers. Keep horizontal width stable while allowing
      its height to follow page content; fixed card sizing belongs to the normal card layout. */
-  :is(.kcLoginClass:not(.kcLogin), .kcLoginContainer, .kcFormCardClass) {
+  :is(.kcLoginClass:not(.kcLogin), :is(.kcLoginContainer, [data-kc-part="container"]), :is(.kcFormCardClass, [data-kc-part="card"])) {
     inline-size: min(1040px, calc(100vw - 2rem)) !important;
     max-inline-size: 1040px !important;
     block-size: auto;
@@ -386,7 +386,7 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
 }
 
 @media (max-width: 900px) {
-  .kcFormHeaderClass, #kc-content {
+  :is(.kcFormHeaderClass, [data-kc-part="card-header"]), #kc-content {
     grid-column: 1;
   }
 
@@ -400,18 +400,18 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
     row-gap: 0.75rem;
   }
 
-  .kcLoginContainer {
+  :is(.kcLoginContainer, [data-kc-part="container"]) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     row-gap: 0.75rem;
   }
 
-  .kcLoginClass:not(.kcLogin) > .kcFormCardClass > .kcFormHeaderClass {
+  .kcLoginClass:not(.kcLogin) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
     grid-column: 1;
     grid-row: 1;
   }
 
-  .kcLoginContainer > .kcFormCardClass > .kcFormHeaderClass {
+  :is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(.kcFormHeaderClass, [data-kc-part="card-header"]) {
     grid-column: 1;
     grid-row: 1;
   }
@@ -421,17 +421,17 @@ body > .kc-footer-legal-links:has(a:not([style*='display: none'])) {
     grid-row: 2;
   }
 
-  .kcLoginContainer > #kc-header {
+  :is(.kcLoginContainer, [data-kc-part="container"]) > #kc-header {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .kcLoginClass:not(.kcLogin) > .kcFormCardClass > #kc-content {
+  .kcLoginClass:not(.kcLogin) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
     grid-column: 1;
     grid-row: 3;
   }
 
-  .kcLoginContainer > .kcFormCardClass > #kc-content {
+  :is(.kcLoginContainer, [data-kc-part="container"]) > :is(.kcFormCardClass, [data-kc-part="card"]) > :is(#kc-content, [data-kc-part="card-body"]) {
     grid-column: 1;
     grid-row: 3;
   }

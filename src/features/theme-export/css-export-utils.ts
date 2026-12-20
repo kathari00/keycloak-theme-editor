@@ -16,6 +16,7 @@ import {
   normalizeGoogleFontFamily,
   toGoogleFontId,
 } from '../assets/google-fonts'
+import { NONE_ASSET_ID } from '../assets/types'
 import {
   buildQuickStartNonVariableCss,
   buildQuickStartVariableMap,
@@ -189,9 +190,11 @@ export function parseAppliedAssetsFromCss(
   }
 
   // Parse background
+  if (cssText.includes('/* @kte:background=none */'))
+    applied.background = NONE_ASSET_ID
   const bgVarMatch = cssText.match(/--(?:keycloak|quickstart)-bg-logo-url\s*:\s*url\(["']?\.\.\/img\/backgrounds\/([^"']+)["']?\)/i)
   const bgNameRaw = bgVarMatch?.[1]
-  if (bgNameRaw) {
+  if (!applied.background && bgNameRaw) {
     const bgAsset = findAssetByCssReference('background', normalizeAssetName(bgNameRaw))
     if (bgAsset) {
       applied.background = bgAsset.id
@@ -257,8 +260,9 @@ export function assembleExportPayload(params: {
   appliedAssets: AppliedAssets
   editorCssContext: EditorCssContext
   assetResolutionCss?: string
+  independentBackground?: boolean
 }): ThemeExportPayload {
-  const { sourceCss, uploadedAssets, appliedAssets, editorCssContext, assetResolutionCss = '' } = params
+  const { sourceCss, uploadedAssets, appliedAssets, editorCssContext, assetResolutionCss = '', independentBackground = false } = params
 
   const uploadedFonts = uploadedAssets.filter(a => a.category === 'font')
   const uploadedBackgrounds = uploadedAssets.filter(a => a.category === 'background')
@@ -270,12 +274,12 @@ export function assembleExportPayload(params: {
   const uploadedFontsCss = generateExportFontCSS(uploadedFonts)
   const uploadedImagesCss = generateExportImageCSS(uploadedVarImages)
   const cssForAssetResolution = [editorCssContext.colorPresetCss, assetResolutionCss].filter(Boolean).join('\n\n')
-  const hasExplicitBackgroundColor = hasExplicitQuickStartBackgroundColor(cssForAssetResolution)
+  const hasExplicitBackgroundColor = !independentBackground && hasExplicitQuickStartBackgroundColor(cssForAssetResolution)
   const effectiveAppliedAssets = getEffectiveAppliedAssets(appliedAssets, uploadedAssets, {
     suppressBackground: hasExplicitBackgroundColor,
-    suppressDefaultBackground: hasExplicitBackgroundColor,
+    suppressDefaultBackground: independentBackground || hasExplicitBackgroundColor,
   })
-  const appliedAssetsCss = generateExportAppliedCSS(effectiveAppliedAssets, uploadedAssets)
+  const appliedAssetsCss = generateExportAppliedCSS(effectiveAppliedAssets, uploadedAssets, independentBackground)
   const googleFontsCss = getGoogleFontsCss(sourceCss, appliedAssets)
 
   const generatedCss = [
@@ -305,6 +309,9 @@ export function assembleExportPayload(params: {
 }
 
 // --- Quick-start CSS export utilities ---
+
+const NATIVE_LIGHT_SCOPE = ':root'
+const NATIVE_DARK_SCOPE = ':root.pf-v6-theme-dark'
 
 const QUICK_START_LIGHT_VARIABLE_SCOPE = `:root,
 html:not(.kcDarkModeClass) body:not(.kcDarkModeClass),
@@ -377,6 +384,7 @@ function buildQuickStartNonVariableCssForSettings(settings: QuickSettings, hasLo
 export function buildModeAwareQuickStartCssParts(
   settingsByMode: ImportedQuickSettingsByMode | undefined,
   hasLogo = false,
+  options: Pick<QuickStartCssOptions, 'independentBackground' | 'preserveNativeShapeDefaults'> = {},
 ): {
   sharedCss: string
   variablesCss: string
@@ -389,7 +397,9 @@ export function buildModeAwareQuickStartCssParts(
   const lightCss = buildQuickStartNonVariableCssForSettings(light, hasLogo)
   const lightCssParts = extractCssImports(lightCss)
   const sharedQuickStartCss = lightCssParts.cssWithoutImports.trim()
-  const lightVariablesCss = buildScopedQuickStartVariablesCss(QUICK_START_LIGHT_VARIABLE_SCOPE, buildQuickStartVariableMap(toQuickStartCssOptions(light, hasLogo)))
+  const lightScope = options.preserveNativeShapeDefaults ? NATIVE_LIGHT_SCOPE : QUICK_START_LIGHT_VARIABLE_SCOPE
+  const darkScope = options.preserveNativeShapeDefaults ? NATIVE_DARK_SCOPE : QUICK_START_DARK_VARIABLE_SCOPE
+  const lightVariablesCss = buildScopedQuickStartVariablesCss(lightScope, buildQuickStartVariableMap({ ...toQuickStartCssOptions(light, hasLogo), ...options }))
 
   const dark = settingsByMode?.dark as QuickSettings | undefined
   const darkImports = dark
@@ -400,7 +410,7 @@ export function buildModeAwareQuickStartCssParts(
     ...darkImports,
   ])
   const darkVariablesCss = dark
-    ? buildScopedQuickStartVariablesCss(QUICK_START_DARK_VARIABLE_SCOPE, buildQuickStartVariableMap(toQuickStartCssOptions(dark, hasLogo)))
+    ? buildScopedQuickStartVariablesCss(darkScope, buildQuickStartVariableMap({ ...toQuickStartCssOptions(dark, hasLogo), ...options }))
     : ''
 
   return {

@@ -324,6 +324,7 @@ export function ColorSettingsPanel({
               onChange={updateBorderRadius}
               aria-label="Select border radius"
             >
+              {selectedThemeId === 'v3' && <FormSelectOption value="theme" label="Theme default" />}
               {BORDER_RADIUS_OPTIONS.map(option => (
                 <FormSelectOption key={option.value} value={option.value} label={option.label} />
               ))}
@@ -339,6 +340,7 @@ export function ColorSettingsPanel({
               onChange={updateCardShadow}
               aria-label="Select card shadow"
             >
+              {selectedThemeId === 'v3' && <FormSelectOption value="theme" label="Theme default" />}
               {CARD_SHADOW_OPTIONS.map(option => (
                 <FormSelectOption key={option.value} value={option.value} label={option.label} />
               ))}

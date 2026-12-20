@@ -5,7 +5,11 @@ import { generateAppliedAssetsCSS, generateFontFaceCSS, generateImageCSSVars } f
 import { buildGoogleFontUrl, normalizeGoogleFontFamily } from '../assets/google-fonts'
 import { buildQuickStartCssParts, COLOR_REGEX } from '../editor/lib/quick-start-css'
 
+import { usesLoginBackgroundToken } from '../keycloak-theme/background-token'
+
 interface PreviewCssInput extends QuickSettings {
+  independentBackground?: boolean
+  preserveNativeShapeDefaults?: boolean
   uploadedAssets: UploadedAsset[]
   appliedAssets: AppliedAssets
 }
@@ -61,6 +65,8 @@ export function computePreviewCss(input: PreviewCssInput): PreviewCssOutput {
     infoMessage,
     imprintUrl,
     dataProtectionUrl,
+    independentBackground,
+    preserveNativeShapeDefaults,
     uploadedAssets,
     appliedAssets,
   } = input
@@ -78,6 +84,8 @@ export function computePreviewCss(input: PreviewCssInput): PreviewCssOutput {
     infoMessage,
     imprintUrl,
     dataProtectionUrl,
+    independentBackground,
+    preserveNativeShapeDefaults,
     hasLogo: Boolean(appliedAssets.logo),
   })
 
@@ -86,14 +94,14 @@ export function computePreviewCss(input: PreviewCssInput): PreviewCssOutput {
     resolveGoogleFontUrl(colorPresetHeadingFontFamily),
   ].filter(Boolean)
   const uniqueUrls = [...new Set(googleFontUrls)]
-  const previewAppliedAssets = getPreviewAppliedAssets(appliedAssets, colorPresetBgColor)
+  const previewAppliedAssets = independentBackground ? appliedAssets : getPreviewAppliedAssets(appliedAssets, colorPresetBgColor)
 
   return {
     googleFontUrls: uniqueUrls,
     quickStartCss: [parts.rootVariablesCss, parts.rulesCss].filter(Boolean).join('\n\n').trim(),
     uploadedFontsCss: generateFontFaceCSS(uploadedAssets),
     uploadedImagesCss: generateImageCSSVars(uploadedAssets),
-    appliedAssetsCss: generateAppliedAssetsCSS(previewAppliedAssets, uploadedAssets),
+    appliedAssetsCss: generateAppliedAssetsCSS(previewAppliedAssets, uploadedAssets, independentBackground),
   }
 }
 
@@ -104,6 +112,8 @@ export function themeDocumentToPreviewCss(document: ThemeDocument): PreviewCssOu
 
   return computePreviewCss({
     ...document.quickSettings,
+    independentBackground: usesLoginBackgroundToken(document.stylesCss),
+    preserveNativeShapeDefaults: document.sourceThemeId === 'v3',
     uploadedAssets: document.assets.uploadedAssets,
     appliedAssets: document.assets.appliedAssets,
   })

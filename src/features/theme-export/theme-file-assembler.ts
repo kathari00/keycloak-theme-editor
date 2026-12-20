@@ -134,7 +134,9 @@ export async function assembleThemeFiles(
 
   if (extraBlobs) {
     for (const [path, blob] of Object.entries(extraBlobs)) {
-      await addBlob(files, themeArchiveLoginResourcePath(loginRoot, path), blob)
+      const resource = themeArchiveLoginResourcePath(loginRoot, path)
+      if (!files[resource])
+        await addBlob(files, resource, blob)
     }
   }
 
