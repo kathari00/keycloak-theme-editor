@@ -10,7 +10,7 @@ import { DEFAULT_LAYOUT_ID } from '../../features/editor/lib/layouts/types'
 import { assetStore } from '../../features/editor/stores/asset-store'
 import { getThemeCssStructuredCached, resolveThemeIdFromConfig } from '../../features/presets/queries'
 import { THEME_JAR_IMPORTED_EVENT } from '../../features/theme-export/jar-import-service'
-import { THEME_PROJECT_IMPORTED_EVENT, themeProjectStore } from '../../features/theme-project/project-state'
+import { THEME_PROJECT_IMPORTED_EVENT, useThemeProjectStore } from '../../features/theme-project/project-state'
 
 export function useThemeJarImportHandler(params: {
   isDarkMode: boolean
@@ -27,7 +27,7 @@ export function useThemeJarImportHandler(params: {
           return
         }
 
-        themeProjectStore.setState({
+        useThemeProjectStore.setState({
           project: detail.project,
           archiveFiles: detail.projectArchiveFiles ?? {},
           sourceArchiveName: detail.sourceArchiveName,
@@ -65,7 +65,7 @@ export function useThemeJarImportHandler(params: {
 
     const handleProjectImported = (event: Event) => {
       const project = (event as CustomEvent<ThemeProject>).detail
-      themeProjectStore.setState({ project })
+      useThemeProjectStore.setState({ project })
       const login = project.overrides.login
       if (!login)
         return

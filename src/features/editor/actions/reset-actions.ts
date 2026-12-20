@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE_TAG } from '../../i18n/locale-catalog'
 import { getThemeCssStructuredCached } from '../../presets/queries'
-import { themeProjectStore } from '../../theme-project/project-state'
+import { useThemeProjectStore } from '../../theme-project/project-state'
 import { buildQuickSettingsStorageKey, DEFAULT_THEME_ID } from '../lib/quick-settings'
 import {
   ASSET_STORE_STORAGE_KEY,
@@ -36,7 +36,7 @@ function clearPersistedEditorState() {
 export const resetActions = {
   resetAll: async () => {
     clearPersistedEditorState()
-    themeProjectStore.setState({ project: undefined, archiveFiles: {}, sourceArchiveName: undefined })
+    useThemeProjectStore.setState({ project: undefined, archiveFiles: {}, sourceArchiveName: undefined })
 
     const defaultAssets = assetStore.getState().uploadedAssets.filter(asset => asset.isDefault)
     const defaultBackground = defaultAssets.find(asset => asset.category === 'background')

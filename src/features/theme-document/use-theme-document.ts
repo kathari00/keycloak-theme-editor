@@ -16,7 +16,7 @@ import {
 import { DEFAULT_BOOTSTRAP_VARIANT_ID, DEFAULT_FRAMEWORK_ID } from '../editor/lib/framework-bindings/types'
 import { DEFAULT_LAYOUT_ID } from '../editor/lib/layouts/types'
 import { resolveThemeIdFromConfig, useThemeConfig } from '../presets/queries'
-import { themeProjectStore } from '../theme-project/project-state'
+import { useThemeProjectStore } from '../theme-project/project-state'
 import { createQuickSettings, createThemeDocument } from './theme-document'
 
 export interface ThemeDocumentContext {
@@ -30,7 +30,7 @@ export interface ThemeDocumentContext {
 
 export function useThemeDocument(): ThemeDocumentContext {
   const { uploadedAssets, appliedAssets } = useUploadedAssetsState()
-  const { project, archiveFiles, sourceArchiveName } = themeProjectStore()
+  const { project, archiveFiles, sourceArchiveName } = useThemeProjectStore()
   const { selectedThemeId } = usePresetState()
   const { stylesCss, themeQuickStartDefaults } = useStylesCssState()
   const { stylesCssFiles } = useCssFilesState()
