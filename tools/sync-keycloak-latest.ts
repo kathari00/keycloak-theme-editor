@@ -75,11 +75,47 @@ for (const theme of THEMES.filter(theme => theme.id !== 'base')) {
   }
 }
 
+// A review branch can preview an immutable fork commit without building or running the fork.
+const syncConfig = JSON.parse(readFileSync(path.join(rootDir, 'tools', 'sync-keycloak-config.latest.json'), 'utf8')) as {
+  repo: string
+  tag: string
+  targetDir: string
+  loginPreviewOverlay?: { repo: string, commit: string }
+}
+
+async function applyLoginPreviewOverlay(): Promise<void> {
+  const overlay = syncConfig.loginPreviewOverlay
+  if (!overlay)
+    return
+  if (!/^[\w.-]+\/[\w.-]+$/.test(overlay.repo) || !/^[0-9a-f]{40}$/.test(overlay.commit))
+    throw new Error('The login preview overlay must specify a GitHub repository and a full commit SHA')
+
+  const files = [
+    {
+      source: 'base/login/template.ftl',
+      destinations: [path.join(rootDir, syncConfig.targetDir, 'base/login/template.ftl'), path.join(themesRoot, 'base/login/template.ftl')],
+    },
+    {
+      source: 'keycloak.v3/login/resources/css/styles.css',
+      destinations: [path.join(themesRoot, 'v3/login/resources/css/styles.css')],
+    },
+  ]
+  await Promise.all(files.map(async ({ source, destinations }) => {
+    const url = `https://raw.githubusercontent.com/${overlay.repo}/${overlay.commit}/themes/src/main/resources/theme/${source}`
+    const response = await fetch(url)
+    if (!response.ok)
+      throw new Error(`Could not load preview overlay ${source}: HTTP ${response.status}`)
+    const content = await response.text()
+    for (const destination of destinations)
+      writeFileSync(destination, content)
+  }))
+  print(`Applied login preview overlay ${overlay.repo}@${overlay.commit}`)
+}
+
 // Keycloak ships theme-resources.ftl once, in the ThemeResourceProvider (services/), no longer in each theme.
 // Themes import it, so the editor's renderer needs it next to the templates.
 async function fetchThemeResources(): Promise<string> {
-  const config = JSON.parse(readFileSync(path.join(rootDir, 'tools', 'sync-keycloak-config.latest.json'), 'utf8')) as { repo: string, tag: string }
-  const url = `https://raw.githubusercontent.com/${config.repo}/${config.tag}/services/src/main/resources/theme-resources/templates/theme-resources.ftl`
+  const url = `https://raw.githubusercontent.com/${syncConfig.repo}/${syncConfig.tag}/services/src/main/resources/theme-resources/templates/theme-resources.ftl`
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(url, { headers: { 'User-Agent': 'keycloak-theme-editor-sync' } })
     if (response.ok)
@@ -90,11 +126,12 @@ async function fetchThemeResources(): Promise<string> {
   }
 }
 
-fetchThemeResources().then((template) => {
+fetchThemeResources().then(async (template) => {
   for (const theme of THEMES) {
     writeFileSync(path.join(themesRoot, theme.id, 'login', 'theme-resources.ftl'), template)
     print(`Copied theme-resources.ftl into ${theme.id}`)
   }
+  await applyLoginPreviewOverlay()
 }).catch((error) => {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}
 `)

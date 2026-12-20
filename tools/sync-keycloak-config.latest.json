@@ -13,5 +13,9 @@
     }
   ],
   "targetDir": "public/keycloak-upstream",
-  "commonResourcesTargetDir": "public/keycloak-dev-resources/resources-common"
+  "commonResourcesTargetDir": "public/keycloak-dev-resources/resources-common",
+  "loginPreviewOverlay": {
+    "repo": "kathari00/keycloak",
+    "commit": "b454645582fb7763de7b5480ded2383729bc31b9"
+  }
 }
