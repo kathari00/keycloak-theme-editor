@@ -1,0 +1,8 @@
+{
+  "commit": "bed07d1ab46e3b84cbb3681801c3cf2756313b50",
+  "files": {
+    "SharedBrandingPanel.tsx": "8b1de67dc3a6976540b489cecfbb6c8bdcf66fae21b0ee4b1eca889e22703e88",
+    "preset.ts": "ebd7ba56ac5cb07c3c75480f21114395e493b24395eedbafc3b9ea22c67d881b",
+    "shared-branding.css": "1be57b0095e5914655b4f21e865a57b0100a2571ba832062d6962491be4e92b8"
+  }
+}

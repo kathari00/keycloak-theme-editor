@@ -1,0 +1,29 @@
+.kc-shared-branding {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kc-shared-branding__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kc-shared-branding :is(button, input:not([type="file"])) {
+  min-height: 2rem;
+  padding-inline: 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.kc-shared-branding input[type="text"] {
+  width: 10ch;
+}
+
+.kc-shared-branding button:disabled {
+  opacity: 0.55;
+}

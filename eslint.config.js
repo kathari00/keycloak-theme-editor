@@ -7,6 +7,8 @@ export default antfu({
   ignores: [
     'public/**',
     'src/features/preview/generated/**',
+    // Pinned, byte-identical source; formatting belongs to the source repository.
+    'src/features/editor/components/shared-branding/**',
   ],
   rules: {
     'e18e/prefer-array-at': 'off',

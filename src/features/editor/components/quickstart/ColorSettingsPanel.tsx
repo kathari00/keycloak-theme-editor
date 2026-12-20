@@ -26,6 +26,7 @@ import {
   CUSTOM_PRESET_ID,
 } from '../../lib/quick-start-css'
 import { deriveStyleOptionId, STYLE_OPTIONS, styleOptionFrameworkId, styleOptionThemeId } from '../../lib/style-options'
+import { SharedBrandingPanel } from '../shared-branding/SharedBrandingPanel'
 import { ColorPicker } from './ColorPicker'
 
 const QUICK_START_PRESETS = [
@@ -92,6 +93,16 @@ interface ColorSettingsPanelProps {
 }
 
 const formGroupStyle = { marginBottom: 0 }
+
+function toSharedPrimaryColor(value: string): string | null {
+  if (/^#[0-9a-f]{6}$/i.test(value)) {
+    return value
+  }
+  if (/^#[0-9a-f]{3}$/i.test(value)) {
+    return '#' + [...value.slice(1)].map(digit => digit.repeat(2)).join('')
+  }
+  return null
+}
 
 export function ColorSettingsPanel({
   selectedThemeId,
@@ -286,15 +297,24 @@ export function ColorSettingsPanel({
         </FormSelect>
       </FormGroup>
 
+      {styleOptionId === 'v3' && (
+        <SharedBrandingPanel
+          primaryColor={toSharedPrimaryColor(effectivePrimaryColor)}
+          onPrimaryColorChange={value => updatePrimaryColor(value ?? '')}
+        />
+      )}
+
       <Grid hasGutter md={6}>
-        <GridItem>
-          <ColorPicker
-            label="Primary color"
-            fieldId="quick-start-primary"
-            value={effectivePrimaryColor}
-            onChange={updatePrimaryColor}
-          />
-        </GridItem>
+        {styleOptionId !== 'v3' && (
+          <GridItem>
+            <ColorPicker
+              label="Primary color"
+              fieldId="quick-start-primary"
+              value={effectivePrimaryColor}
+              onChange={updatePrimaryColor}
+            />
+          </GridItem>
+        )}
 
         <GridItem>
           <ColorPicker
