@@ -202,7 +202,7 @@ describe('prepareThemeExportFiles', () => {
     })
 
     expect(files.themeName).toBe('mytheme')
-    expect(files.properties).toBe('parent=keycloak')
+    expect(files.properties).toContain('parent=keycloak')
     expect(files.templateFtl).toBe('<main>Template</main>')
     expect(files.footerFtl).toBe('<footer>Footer</footer>')
     expect(files.quickStartCss).toContain('--quickstart-primary-color-light: #112233;')
@@ -210,7 +210,7 @@ describe('prepareThemeExportFiles', () => {
     expect(files.messagesContent).toContain('infoMessage=Line one\\nLine two')
     expect(files.messagesContent).toContain('imprintUrl=https://example.com/imprint')
     expect(files.messagesContent).toContain('dataProtectionUrl=')
-    expect(files.editorMetadata).toEqual({ sourceThemeId: 'v2' })
+    expect(files.properties).toContain('# @kte:source-theme=v2')
   })
 
   it('round-trips exported mode styles including background color through the import parser', async () => {

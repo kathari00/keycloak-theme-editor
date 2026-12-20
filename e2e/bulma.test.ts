@@ -36,6 +36,7 @@ test('Bulma maps native controls and follows Keycloak dark mode', async ({ page 
 })
 
 test('Bulma custom CSS and framework identity survive JAR export/import', async ({ page }) => {
+  await page.getByLabel('Select a layout').selectOption('split')
   await page.getByRole('tab', { name: 'Styling', exact: true }).click()
   await page.getByRole('tab', { name: 'bulma-custom.css', exact: true }).click()
 
@@ -60,8 +61,9 @@ test('Bulma custom CSS and framework identity survive JAR export/import', async 
   // Exports carry the font and the licences of what they redistribute, with no CDN dependency.
   expect(readZipText(exported.files, `${root}resources/css/styles.css`)).toContain('src:url("data:font/woff2;base64,')
   expect(readZipText(exported.files, `${root}resources/css/styles.css`)).toContain('SIL OPEN FONT LICENSE')
-  expect(readZipText(exported.files, 'META-INF/keycloak-theme-editor.json')).toContain('"frameworkId": "bulma"')
+  expect(exported.files['META-INF/keycloak-theme-editor.json']).toBeUndefined()
 
+  await page.getByLabel('Select a style').selectOption('v2')
   await openImportDialog(page)
   const dialog = page.getByRole('dialog', { name: 'Import Theme' })
   await dialog.locator('input[type="file"]').setInputFiles({
@@ -70,8 +72,9 @@ test('Bulma custom CSS and framework identity survive JAR export/import', async 
     buffer: Buffer.from(exported.bytes),
   })
   await page.getByRole('button', { name: 'Import JAR Theme' }).click()
-  await expect(page.getByText('Imported theme: bulma-test')).toBeVisible()
+  await expect(dialog).toBeHidden()
   await expect(page.getByLabel('Select a style')).toHaveValue('bulma')
+  await expect(page.getByLabel('Select a layout')).toHaveValue('split')
   const imported = await getPreviewFrame(page)
   await expect(imported.locator('#kc-login')).toHaveClass(/is-primary/)
   await expect(imported.locator('#kc-login')).toHaveCSS('background-color', 'rgb(18, 52, 86)')

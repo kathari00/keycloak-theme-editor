@@ -1,6 +1,6 @@
 import type { UploadedAsset } from '../assets/types'
 import type { LocalizedContentOverrides, QuickStartContentByLocale } from '../editor/stores/types'
-import type { JarImportResult, ThemeEditorMetadata } from './types'
+import type { JarImportResult } from './types'
 import { processUploadedFile } from '../assets/upload-service'
 import { sanitizeThemeCssSourceForEditor } from '../editor/lib/css-source-sanitizer'
 import { BASE_QUICK_START_MESSAGE_KEYS } from '../editor/stores/types'
@@ -23,6 +23,7 @@ import { parseMessageProperties, readMessageProperty } from '../preview/lib/mess
 import { getFilename, hasExplicitQuickStartBackgroundColor, parseAppliedAssetsFromCss } from './css-export-utils'
 import { fetchOptionalThemeText } from './prepare-theme-export-files'
 import { parseLocalizedContentOverrides, parseQuickSettingsFromImportedTheme } from './quick-settings-import'
+import { LEGACY_EDITOR_METADATA_FILENAME, readReimportHints, removeGeneratedLayout } from './reimport-hints'
 
 export const THEME_JAR_IMPORTED_EVENT = 'themeJarImported'
 
@@ -178,20 +179,6 @@ async function parseImportedLocalization(params: {
   return { enabledLocales, quickStartContentByLocale }
 }
 
-/** Try to extract editor metadata from standalone keycloak-theme-editor.json */
-function parseStandaloneEditorMetadata(json: string): ThemeEditorMetadata | null {
-  if (!json)
-    return null
-  try {
-    const parsed = JSON.parse(json)
-    if (parsed && typeof parsed === 'object') {
-      return parsed as ThemeEditorMetadata
-    }
-  }
-  catch {}
-  return null
-}
-
 /** Parse a Keycloak theme JAR file and extract all theme data */
 export async function importJarFile(file: File): Promise<JarImportResult> {
   const { unzipSync } = await import('fflate')
@@ -236,7 +223,7 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
       continue
     }
 
-    if (filename.endsWith('/keycloak-theme-editor.json') || filename === 'keycloak-theme-editor.json') {
+    if (filename.endsWith(`/${LEGACY_EDITOR_METADATA_FILENAME}`) || filename === LEGACY_EDITOR_METADATA_FILENAME) {
       editorMetadataJsonText = readEntryText(data)
       continue
     }
@@ -267,8 +254,7 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
     }
   }
 
-  const editorMetadata = parseStandaloneEditorMetadata(editorMetadataJsonText)
-  const sourceThemeId = editorMetadata?.sourceThemeId
+  const { sourceThemeId, frameworkId, bootstrapVariantId, layoutId } = readReimportHints(themeProps, importedCssFiles, editorMetadataJsonText)
   const { enabledLocales, quickStartContentByLocale } = await parseImportedLocalization({
     themeProps,
     localeMessages: importedLocaleMessages,
@@ -290,7 +276,7 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
 
   const stylesCssFiles = Object.fromEntries(
     orderedStylePaths
-      .map(path => [path, sanitizeThemeCssSourceForEditor(importedCssFiles[path])] as const)
+      .map(path => [path, sanitizeThemeCssSourceForEditor(removeGeneratedLayout(importedCssFiles[path]))] as const)
       .filter(([, css]) => Boolean(css)),
   )
   stylesCss = joinCssBlocks(orderedStylePaths.map(path => stylesCssFiles[path] || ''))
@@ -300,6 +286,7 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
     stylesCss: rawStylesCss,
     customCss,
     messagesPropertiesText: messagesProperties,
+    preferThemeDefaults: sourceThemeId === 'v3',
   })
 
   const allCss = joinCssBlocks([quickStartCss, rawStylesCss])
@@ -332,9 +319,9 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
     properties: themeProps,
     themeName,
     sourceThemeId,
-    frameworkId: editorMetadata?.frameworkId,
-    bootstrapVariantId: editorMetadata?.bootstrapVariantId,
-    layoutId: editorMetadata?.layoutId,
+    frameworkId,
+    bootstrapVariantId,
+    layoutId,
     quickSettingsByMode,
     enabledLocales,
     quickStartContentByLocale,

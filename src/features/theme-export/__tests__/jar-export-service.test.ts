@@ -22,7 +22,6 @@ function makeParams(overrides?: Partial<AssembleThemeFilesParams>): AssembleThem
       uploadedImages: [],
       appliedFavicon: undefined,
     },
-    editorMetadata: { sourceThemeId: 'keycloak/login' },
     ...overrides,
   }
 }
@@ -36,11 +35,9 @@ describe('assembleThemeFiles JAR layout', () => {
     expect(themesJson.themes[0]).not.toHaveProperty('editor')
   })
 
-  it('keycloak-theme-editor.json contains editor metadata', async () => {
+  it('omits the legacy editor sidecar', async () => {
     const files = await assembleThemeFiles(makeParams(), 'theme/test-theme', 'META-INF/')
-    const editorJson = JSON.parse(decoder.decode(files['META-INF/keycloak-theme-editor.json']))
-
-    expect(editorJson).toEqual({ sourceThemeId: 'keycloak/login' })
+    expect(files['META-INF/keycloak-theme-editor.json']).toBeUndefined()
   })
 })
 
@@ -52,11 +49,9 @@ describe('assembleThemeFiles folder layout', () => {
     expect(themesJson.themes[0]).not.toHaveProperty('editor')
   })
 
-  it('keycloak-theme-editor.json contains editor metadata', async () => {
+  it('omits the legacy editor sidecar', async () => {
     const files = await assembleThemeFiles(makeParams({ themeName: 'myfolder' }), 'myfolder', 'myfolder/META-INF/')
-    const editorJson = JSON.parse(decoder.decode(files['myfolder/META-INF/keycloak-theme-editor.json']))
-
-    expect(editorJson).toEqual({ sourceThemeId: 'keycloak/login' })
+    expect(files['myfolder/META-INF/keycloak-theme-editor.json']).toBeUndefined()
   })
 })
 
@@ -80,8 +75,10 @@ describe('writeToDirectory', () => {
 
     await writeToDirectory(root, makeParams({ footerFtl: '<#macro content></#macro>' }))
     files.set('test-theme/login/my-custom-page.ftl', 'User content')
+    files.set('test-theme/META-INF/keycloak-theme-editor.json', 'Old editor metadata')
     // Custom projects keep templates outside the editor's ownership.
     await writeToDirectory(root, makeParams({ templateFtl: '', footerFtl: null }))
+    expect(files.has('test-theme/META-INF/keycloak-theme-editor.json')).toBe(false)
     expect(files.has('test-theme/login/template.ftl')).toBe(true)
     expect(files.has('test-theme/login/footer.ftl')).toBe(true)
     await writeToDirectory(root, makeParams({ properties: 'parent=base', templateFtl: '', footerFtl: null, replaceTemplateOverrides: true }))

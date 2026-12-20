@@ -1,4 +1,5 @@
 import type { DirectoryWriteParams, JarBuildParams } from './types'
+import { LEGACY_EDITOR_METADATA_FILENAME } from './reimport-hints'
 import { assembleThemeFiles } from './theme-file-assembler'
 
 const FILE_STREAM_CLOSE_TIMEOUT_MS = 4000
@@ -125,23 +126,30 @@ export async function writeToDirectory(
     await closeWritableStream(writable)
   }
 
+  const themeDir = await dirHandle.getDirectoryHandle(themeName)
+  const metadataDir = await themeDir.getDirectoryHandle('META-INF')
+  await removeOldFile(metadataDir, LEGACY_EDITOR_METADATA_FILENAME)
+
   // A previous export may have supplied these overrides for a different parent.
   // Leaving them behind prevents Keycloak from inheriting the new parent's templates.
   // Custom projects retain ownership of templates that the editor does not export.
   if (!params.replaceTemplateOverrides)
     return
-  const themeDir = await dirHandle.getDirectoryHandle(themeName)
   const loginDir = await themeDir.getDirectoryHandle('login')
   for (const filename of ['template.ftl', 'footer.ftl']) {
     if (`${themeName}/login/${filename}` in files)
       continue
-    try {
-      await loginDir.removeEntry(filename)
-    }
-    catch (error) {
-      if (!(error instanceof DOMException && error.name === 'NotFoundError'))
-        throw error
-    }
+    await removeOldFile(loginDir, filename)
+  }
+}
+
+async function removeOldFile(dir: FileSystemDirectoryHandle, filename: string): Promise<void> {
+  try {
+    await dir.removeEntry(filename)
+  }
+  catch (error) {
+    if (!(error instanceof DOMException && error.name === 'NotFoundError'))
+      throw error
   }
 }
 

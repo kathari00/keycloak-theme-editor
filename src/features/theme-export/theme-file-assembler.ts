@@ -1,5 +1,5 @@
 import type { UploadedAsset } from '../assets/types'
-import type { AssembleThemeFilesParams, ThemeEditorMetadata } from './types'
+import type { AssembleThemeFilesParams } from './types'
 import { base64ToBlob } from '../assets/font-css-generator'
 import {
   THEME_FAVICON_RESOURCE_PATH,
@@ -56,12 +56,6 @@ export function generateKeycloakThemesJson(
   }, null, 2)
 }
 
-export function generateEditorMetadataJson(
-  editorMetadata: ThemeEditorMetadata,
-): string {
-  return JSON.stringify(editorMetadata, null, 2)
-}
-
 export async function assembleThemeFiles(
   params: AssembleThemeFilesParams,
   themeRoot: string,
@@ -76,7 +70,6 @@ export async function assembleThemeFiles(
     stylesCss,
     messagesContent,
     payload,
-    editorMetadata,
     extraBlobs,
   } = params
 
@@ -84,7 +77,6 @@ export async function assembleThemeFiles(
   const loginRoot = `${themeRoot}/login`
 
   addText(files, `${metaInfPrefix}keycloak-themes.json`, generateKeycloakThemesJson(themeName))
-  addText(files, `${metaInfPrefix}keycloak-theme-editor.json`, generateEditorMetadataJson(editorMetadata))
   addText(files, themeArchiveLoginPath(loginRoot, THEME_PROPERTIES_PATH), properties)
   if (params.colorModeScript) {
     addText(files, themeArchiveLoginResourcePath(loginRoot, 'js/theme-color-mode.js'), params.colorModeScript)

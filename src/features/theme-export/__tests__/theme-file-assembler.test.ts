@@ -1,6 +1,6 @@
-import type { AssembleThemeFilesParams, ThemeEditorMetadata } from '../types'
+import type { AssembleThemeFilesParams } from '../types'
 import { describe, expect, it } from 'vitest'
-import { assembleThemeFiles, generateEditorMetadataJson, generateKeycloakThemesJson } from '../theme-file-assembler'
+import { assembleThemeFiles, generateKeycloakThemesJson } from '../theme-file-assembler'
 
 const decoder = new TextDecoder()
 
@@ -29,7 +29,6 @@ function makeParams(overrides?: Partial<AssembleThemeFilesParams>): AssembleThem
       uploadedImages: [],
       appliedFavicon: undefined,
     },
-    editorMetadata: { sourceThemeId: 'keycloak/login' } as ThemeEditorMetadata,
     ...overrides,
   }
 }
@@ -38,14 +37,6 @@ describe('generateKeycloakThemesJson', () => {
   it('produces valid JSON with theme name and login type', () => {
     const json = JSON.parse(generateKeycloakThemesJson('my-theme'))
     expect(json).toEqual({ themes: [{ name: 'my-theme', types: ['login'] }] })
-  })
-})
-
-describe('generateEditorMetadataJson', () => {
-  it('serializes metadata to JSON', () => {
-    const meta = { sourceThemeId: 'keycloak/login' } as ThemeEditorMetadata
-    const json = JSON.parse(generateEditorMetadataJson(meta))
-    expect(json).toEqual(meta)
   })
 })
 

@@ -1,6 +1,6 @@
 import type { LocalizedContentOverrides } from '../editor/stores/types'
 import type { ThemeDocument } from '../theme-document'
-import type { DirectoryWriteParams, EditorCssContext, ThemeEditorMetadata } from './types'
+import type { DirectoryWriteParams, EditorCssContext } from './types'
 import { frameworkCustomCssPath, isFrameworkCustomCssFile, isQuickStartCssFile } from '../editor/lib/css-files'
 import { sanitizeThemeCssSourceForEditor } from '../editor/lib/css-source-sanitizer'
 import { frameworkColorSchemeScriptLine } from '../editor/lib/framework-bindings/color-scheme'
@@ -39,6 +39,7 @@ import {
   mergeCssImports,
   stripDataKcStateAttributes,
 } from './css-export-utils'
+import { addReimportHints, markExportedLayout } from './reimport-hints'
 import { fetchThemeCssImages } from './theme-css-resources'
 
 export interface PrepareThemeExportFilesParams {
@@ -266,11 +267,9 @@ export async function prepareThemeExportFiles(
     localeOverrides,
   })
 
-  const editorMetadata: ThemeEditorMetadata = {
+  const reimportHints = {
     sourceThemeId: resolvedThemeId,
-    ...(themeDocument.frameworkId !== 'native' ? { frameworkId: themeDocument.frameworkId } : {}),
-    ...(themeDocument.frameworkId === 'bootstrap' ? { bootstrapVariantId: themeDocument.bootstrapVariantId } : {}),
-    ...(themeDocument.layoutId !== 'card' ? { layoutId: themeDocument.layoutId } : {}),
+    bootstrapVariantId: themeDocument.frameworkId === 'bootstrap' ? themeDocument.bootstrapVariantId : undefined,
   }
 
   if (!isPresetTheme) {
@@ -284,7 +283,7 @@ export async function prepareThemeExportFiles(
     )
     return {
       themeName,
-      properties,
+      properties: addReimportHints(properties, reimportHints),
       templateFtl: '',
       footerFtl: null,
       customFtlFiles: Object.keys(sanitizedCustomFtls).length > 0 ? sanitizedCustomFtls : undefined,
@@ -299,7 +298,6 @@ export async function prepareThemeExportFiles(
         uploadedAssets: [],
         editorCssContext: { presetCss: '', colorPresetCss: '' },
       }),
-      editorMetadata,
     }
   }
 
@@ -359,7 +357,7 @@ export async function prepareThemeExportFiles(
     : ''
   const frameworkCssParts = extractCssImports(frameworkExportCss)
   const topLevelImportsCss = mergeCssImports([...payloadCssParts.imports, ...frameworkCssParts.imports])
-  const cssWithoutImportsForExport = [payloadCssParts.cssWithoutImports, frameworkCssParts.cssWithoutImports, layoutBinding.css].filter(Boolean).join('\n\n')
+  const cssWithoutImportsForExport = [payloadCssParts.cssWithoutImports, frameworkCssParts.cssWithoutImports, markExportedLayout(themeDocument.layoutId, layoutBinding.css)].filter(Boolean).join('\n\n')
   let exportProperties = themeDocument.frameworkId !== 'native'
     ? buildFrameworkThemeProperties(properties, frameworkBinding)
     : properties
@@ -412,7 +410,7 @@ export async function prepareThemeExportFiles(
     : undefined
   return {
     themeName,
-    properties: exportProperties,
+    properties: addReimportHints(exportProperties, reimportHints),
     ...(extraBlobs && Object.keys(extraBlobs).length ? { extraBlobs } : {}),
     replaceTemplateOverrides: true,
     colorModeScript,
@@ -424,6 +422,5 @@ export async function prepareThemeExportFiles(
     messagesContent,
     localeMessages,
     payload,
-    editorMetadata,
   }
 }

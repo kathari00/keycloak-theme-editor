@@ -113,25 +113,22 @@ function buildModeQuickSettings(params: {
   vars: QuickSettingsVars
   cssForVars: string
   sharedContent: QuickStartContentSettings
+  preferThemeDefaults: boolean
 }): Partial<QuickSettings> {
-  const { mode, vars, cssForVars, sharedContent } = params
+  const { mode, vars, cssForVars, sharedContent, preferThemeDefaults } = params
   const bgColorValue = getModeColorValue(vars, 'bg-color', mode)
   const cssForMode = extractQuickStartCssForMode(cssForVars, mode)
+  const radius = vars['--quickstart-border-radius'] || vars['--quickstart-control-border-radius-default'] || ''
+  const shadow = vars['--quickstart-card-shadow'] || vars['--quickstart-card-shadow-default'] || ''
 
   return {
     colorPresetId: CUSTOM_PRESET_ID,
-    colorPresetPrimaryColor: getModeColorValue(vars, 'primary-color', mode) || '#0066cc',
-    colorPresetSecondaryColor: getModeColorValue(vars, 'secondary-color', mode) || '#c0c0c0',
+    colorPresetPrimaryColor: getModeColorValue(vars, 'primary-color', mode) || (preferThemeDefaults ? '' : '#0066cc'),
+    colorPresetSecondaryColor: getModeColorValue(vars, 'secondary-color', mode) || (preferThemeDefaults ? '' : '#c0c0c0'),
     colorPresetFontFamily: normalizeFontValue(vars['--quickstart-font-family']),
     colorPresetBgColor: COLOR_HEX_PATTERN.test(bgColorValue) ? bgColorValue : '',
-    colorPresetBorderRadius: mapQuickStartBorderRadius(
-      cssForMode,
-      vars['--quickstart-border-radius'] || vars['--quickstart-control-border-radius-default'] || '',
-    ),
-    colorPresetCardShadow: mapQuickStartCardShadow(
-      cssForMode,
-      vars['--quickstart-card-shadow'] || vars['--quickstart-card-shadow-default'] || '',
-    ),
+    colorPresetBorderRadius: !radius && preferThemeDefaults ? 'theme' : mapQuickStartBorderRadius(cssForMode, radius),
+    colorPresetCardShadow: !shadow && preferThemeDefaults ? 'theme' : mapQuickStartCardShadow(cssForMode, shadow),
     colorPresetHeadingFontFamily: normalizeFontValue(vars['--quickstart-heading-font-family']),
     ...sharedContent,
   }
@@ -157,8 +154,9 @@ export function parseQuickSettingsFromImportedTheme(params: {
   stylesCss: string
   customCss?: string
   messagesPropertiesText?: string
+  preferThemeDefaults?: boolean
 }): ImportedQuickSettingsByMode | undefined {
-  const { quickStartCss, stylesCss, customCss = '', messagesPropertiesText = '' } = params
+  const { quickStartCss, stylesCss, customCss = '', messagesPropertiesText = '', preferThemeDefaults = false } = params
   const cssForVars = [quickStartCss, stylesCss].filter(Boolean).join('\n\n')
   const cssForVisibility = [quickStartCss, stylesCss, customCss].filter(Boolean).join('\n\n')
   const hasQuickStartSignal = /--quickstart-(?:primary|secondary|font|heading|bg-color|border|card|gradient)|Hide client name|Hide realm name|infoMessage|imprintUrl|dataProtectionUrl/i.test(
@@ -176,7 +174,7 @@ export function parseQuickSettingsFromImportedTheme(params: {
   const darkVars = mergeVarMaps(shared, light, dark)
 
   return {
-    light: buildModeQuickSettings({ mode: 'light', vars: lightVars, cssForVars, sharedContent }),
-    dark: buildModeQuickSettings({ mode: 'dark', vars: darkVars, cssForVars, sharedContent }),
+    light: buildModeQuickSettings({ mode: 'light', vars: lightVars, cssForVars, sharedContent, preferThemeDefaults }),
+    dark: buildModeQuickSettings({ mode: 'dark', vars: darkVars, cssForVars, sharedContent, preferThemeDefaults }),
   }
 }

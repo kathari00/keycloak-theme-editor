@@ -3,13 +3,6 @@ import type { BootstrapVariantId, FrameworkId } from '../editor/lib/framework-bi
 import type { LayoutId } from '../editor/lib/layouts/types'
 import type { QuickSettings, QuickStartContentByLocale } from '../editor/stores/types'
 
-export interface ThemeEditorMetadata {
-  sourceThemeId?: string
-  frameworkId?: FrameworkId
-  bootstrapVariantId?: BootstrapVariantId
-  layoutId?: LayoutId
-}
-
 export interface ThemeExportPayload {
   generatedCss: string
   uploadedFonts: UploadedAsset[]
@@ -35,7 +28,6 @@ export interface AssembleThemeFilesParams {
   localeMessages?: Record<string, string>
   payload: ThemeExportPayload
   customFtlFiles?: Record<string, string>
-  editorMetadata: ThemeEditorMetadata
   extraBlobs?: Record<string, Blob>
 }
 

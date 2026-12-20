@@ -12,3 +12,11 @@ The base login template provides stable `data-kc-part` selectors for the layout,
 These hooks do not select a layout or add components.
 The editor's Card, Horizontal, and Split layouts remain stylesheets.
 Older themes can continue to use their existing classes.
+
+## Reopening exports
+
+New exports do not write `META-INF/keycloak-theme-editor.json`.
+The editor recognizes the framework from the declared stylesheets and the layout from its generated CSS block.
+Comments in `theme.properties` retain the source preset and a non-default Bootstrap variant when needed; Keycloak ignores those comments.
+The older editor JSON is still accepted on import.
+`META-INF/keycloak-themes.json` remains the runtime registration manifest.

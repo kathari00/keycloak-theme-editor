@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer'
 import { zipSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importJarFile } from '../jar-import-service'
+import { addReimportHints, markExportedLayout } from '../reimport-hints'
 
 function fileEntry(text: string): [Uint8Array, { level: 0 }] {
   return [new TextEncoder().encode(text), { level: 0 }]
@@ -98,6 +99,35 @@ describe('importJarFile', () => {
     expect(result.frameworkId).toBe('bootstrap')
     expect(result.bootstrapVariantId).toBe('darkly')
     expect(result.layoutId).toBe('split')
+  })
+
+  it('restores a framework, variant, and generated layout without the editor JSON', async () => {
+    const properties = addReimportHints('parent=base\nstyles=css/styles.css css/bootstrap-custom.css', {
+      sourceThemeId: 'base',
+      bootstrapVariantId: 'darkly',
+    })
+    const result = await importZippedTheme({
+      theme: {
+        demo: {
+          login: {
+            'theme.properties': fileEntry(properties),
+            'resources': {
+              css: {
+                'styles.css': fileEntry(`.user { color: red; }\n${markExportedLayout('split', '.generated { display: grid; }')}`),
+                'bootstrap-custom.css': fileEntry('.button {}'),
+              },
+            },
+          },
+        },
+      },
+    })
+    expect(result).toMatchObject({
+      sourceThemeId: 'base',
+      frameworkId: 'bootstrap',
+      bootstrapVariantId: 'darkly',
+      layoutId: 'split',
+      stylesCssFiles: { 'css/styles.css': '.user { color: red; }', 'css/bootstrap-custom.css': '.button {}' },
+    })
   })
 
   it('loads legacy single-file exports without quick-start css or editor metadata', async () => {

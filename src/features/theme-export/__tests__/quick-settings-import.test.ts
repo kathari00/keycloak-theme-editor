@@ -2,6 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { parseQuickSettingsFromImportedTheme } from '../quick-settings-import'
 
 describe('quick-settings-import parser', () => {
+  it('retains the native v3 defaults and reads dark-mode overrides separately', () => {
+    const parsed = parseQuickSettingsFromImportedTheme({
+      quickStartCss: ':root { --quickstart-primary-color: #123456; } :root.pf-v6-theme-dark { --quickstart-primary-color: #abcdef; }',
+      stylesCss: '',
+      preferThemeDefaults: true,
+    })
+    expect(parsed?.light).toMatchObject({
+      colorPresetPrimaryColor: '#123456',
+      colorPresetSecondaryColor: '',
+      colorPresetBorderRadius: 'theme',
+      colorPresetCardShadow: 'theme',
+    })
+    expect(parsed?.dark?.colorPresetPrimaryColor).toBe('#abcdef')
+  })
+
   it('collects quickstart variables from @layer and @container blocks', () => {
     const parsed = parseQuickSettingsFromImportedTheme({
       quickStartCss: '',

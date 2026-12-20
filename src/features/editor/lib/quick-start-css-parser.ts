@@ -30,12 +30,15 @@ function parseQuickStartMarkerValue(cssText: string, key: QuickStartMarkerKey): 
 
 export function classifyModeBySelector(selectorText: string): QuickSettingsMode | 'shared' {
   const selector = selectorText.toLowerCase()
-  if (selector.includes(':not(.pf-v5-theme-dark)') || selector.includes(':not(.kcdarkmodeclass)')) {
+  if (selector.includes(':not(.pf-v5-theme-dark)') || selector.includes(':not(.pf-v6-theme-dark)') || selector.includes(':not(.kcdarkmodeclass)')) {
     return 'light'
   }
   if (
     selector.includes('html.pf-v5-theme-dark')
     || selector.includes('body.pf-v5-theme-dark')
+    || selector.includes(':root.pf-v6-theme-dark')
+    || selector.includes('html.pf-v6-theme-dark')
+    || selector.includes('body.pf-v6-theme-dark')
     || selector.includes('html.kcdarkmodeclass')
     || selector.includes('body.kcdarkmodeclass')
   ) {
