@@ -28,6 +28,7 @@ import {
   themeDocumentToExportLocales,
   themeDocumentToExportQuickSettingsByMode,
 } from '../theme-document/export-projection'
+import { projectFromThemeDocument } from '../theme-project/from-document'
 import {
   assembleExportPayload,
   buildModeAwareQuickStartCssParts,
@@ -39,7 +40,7 @@ import {
   mergeCssImports,
   stripDataKcStateAttributes,
 } from './css-export-utils'
-import { addReimportHints, markExportedLayout } from './reimport-hints'
+import { markExportedLayout } from './reimport-hints'
 import { fetchThemeCssImages } from './theme-css-resources'
 
 export interface PrepareThemeExportFilesParams {
@@ -267,9 +268,10 @@ export async function prepareThemeExportFiles(
     localeOverrides,
   })
 
-  const reimportHints = {
-    sourceThemeId: resolvedThemeId,
-    bootstrapVariantId: themeDocument.frameworkId === 'bootstrap' ? themeDocument.bootstrapVariantId : undefined,
+  const projectInputs = {
+    project: projectFromThemeDocument(themeDocument),
+    projectArchiveFiles: themeDocument.projectArchiveFiles,
+    sourceArchiveName: themeDocument.sourceArchiveName,
   }
 
   if (!isPresetTheme) {
@@ -283,7 +285,8 @@ export async function prepareThemeExportFiles(
     )
     return {
       themeName,
-      properties: addReimportHints(properties, reimportHints),
+      properties,
+      ...projectInputs,
       templateFtl: '',
       footerFtl: null,
       customFtlFiles: Object.keys(sanitizedCustomFtls).length > 0 ? sanitizedCustomFtls : undefined,
@@ -410,7 +413,8 @@ export async function prepareThemeExportFiles(
     : undefined
   return {
     themeName,
-    properties: addReimportHints(exportProperties, reimportHints),
+    properties: exportProperties,
+    ...projectInputs,
     ...(extraBlobs && Object.keys(extraBlobs).length ? { extraBlobs } : {}),
     replaceTemplateOverrides: true,
     colorModeScript,

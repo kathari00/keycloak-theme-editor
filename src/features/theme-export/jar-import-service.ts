@@ -1,5 +1,6 @@
 import type { UploadedAsset } from '../assets/types'
 import type { LocalizedContentOverrides, QuickStartContentByLocale } from '../editor/stores/types'
+import type { ProjectArchiveFiles } from '../theme-project/project'
 import type { JarImportResult } from './types'
 import { processUploadedFile } from '../assets/upload-service'
 import { sanitizeThemeCssSourceForEditor } from '../editor/lib/css-source-sanitizer'
@@ -20,6 +21,7 @@ import {
   themeLoginPath,
 } from '../keycloak-theme/paths'
 import { parseMessageProperties, readMessageProperty } from '../preview/lib/message-properties'
+import { isArchiveThemeType, isSafeArchivePath, parseThemeProject, resolveThemeAppearance, THEME_PROJECT_PATH, THEME_PROJECT_STYLES } from '../theme-project/project'
 import { getFilename, hasExplicitQuickStartBackgroundColor, parseAppliedAssetsFromCss } from './css-export-utils'
 import { fetchOptionalThemeText } from './prepare-theme-export-files'
 import { parseLocalizedContentOverrides, parseQuickSettingsFromImportedTheme } from './quick-settings-import'
@@ -73,12 +75,6 @@ const ASSET_IMPORT_RULES: AssetImportRule[] = [
 
 function joinCssBlocks(blocks: string[]): string {
   return blocks.map(block => block.trim()).filter(Boolean).join('\n\n')
-}
-
-function extractThemeNameFromPath(path: string): string {
-  const pathParts = path.split('/')
-  const themeIndex = pathParts.indexOf('theme')
-  return (themeIndex !== -1 && pathParts[themeIndex + 1]) ? pathParts[themeIndex + 1] : ''
 }
 
 const textDecoder = new TextDecoder()
@@ -190,16 +186,47 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
   let stylesCss = ''
   let themeProps = ''
   let messagesProperties = ''
-  let themeName = ''
+  // Archive exports use theme/<name>/; folder ZIPs put the same files beneath <name>/.
+  const paths = Object.keys(entries).filter(isSafeArchivePath)
+  const loginFilePath = paths.find(path => /^(?:theme\/)?[^/]+\/login\/theme\.properties$/.test(path))
+    ?? paths.find(path => /^(?:theme\/)?[^/]+\/login\/resources\//.test(path))
+  if (!loginFilePath)
+    throw new Error('No login theme found in the archive')
+  const archiveRoot = loginFilePath.match(/^((?:theme\/)?[^/]+\/)login\//)![1]
+  const themeName = archiveRoot.slice(0, -1).split('/').at(-1) ?? ''
+  const projectEntry = entries[THEME_PROJECT_PATH] ?? entries[`${archiveRoot}${THEME_PROJECT_PATH}`]
+  const project = projectEntry ? parseThemeProject(readEntryText(projectEntry)) : undefined
+  const projectArchiveFiles: ProjectArchiveFiles = {}
   let editorMetadataJsonText = ''
   const importedAssets: UploadedAsset[] = []
   const importedCssFiles: Record<string, string> = {}
   const importedLocaleMessages: Record<string, string> = {}
 
   for (const [filename, data] of Object.entries(entries)) {
-    if (filename.endsWith('/') || data.length === 0) {
+    if (filename.endsWith('/')) {
       continue
     }
+
+    if (filename.endsWith(`/${LEGACY_EDITOR_METADATA_FILENAME}`) || filename === LEGACY_EDITOR_METADATA_FILENAME) {
+      editorMetadataJsonText = readEntryText(data)
+      continue
+    }
+    if (!themeName || !filename.startsWith(archiveRoot) || !isSafeArchivePath(filename))
+      continue
+    const relative = filename.slice(archiveRoot.length)
+    const type = relative.split('/')[0]
+    if (project && isArchiveThemeType(type) && type !== 'common'
+      && relative === `${type}/resources/${THEME_PROJECT_STYLES}`
+      && (Object.keys(resolveThemeAppearance(project, type)).length || (type === 'login' && project.overrides.login?.cardRadius !== undefined))) {
+      continue
+    }
+    if (type !== 'login') {
+      if (isArchiveThemeType(type))
+        projectArchiveFiles[relative] = data
+      continue
+    }
+    if (data.length === 0)
+      continue
 
     if (filename.includes(themeArchiveLoginResourceMarker(CUSTOM_USER_STYLES_CSS_PATH))) {
       customCss = readEntryText(data)
@@ -219,12 +246,6 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
 
     if (filename.includes(themeArchiveLoginMarker(THEME_PROPERTIES_PATH))) {
       themeProps = readEntryText(data)
-      themeName = extractThemeNameFromPath(filename)
-      continue
-    }
-
-    if (filename.endsWith(`/${LEGACY_EDITOR_METADATA_FILENAME}`) || filename === LEGACY_EDITOR_METADATA_FILENAME) {
-      editorMetadataJsonText = readEntryText(data)
       continue
     }
 
@@ -254,7 +275,12 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
     }
   }
 
-  const { sourceThemeId, frameworkId, bootstrapVariantId, layoutId } = readReimportHints(themeProps, importedCssFiles, editorMetadataJsonText)
+  const legacy = readReimportHints(themeProps, importedCssFiles, editorMetadataJsonText)
+  const login = project?.overrides.login
+  const sourceThemeId = login?.sourceThemeId ?? legacy.sourceThemeId
+  const frameworkId = login?.frameworkId ?? legacy.frameworkId
+  const bootstrapVariantId = login?.bootstrapVariantId ?? legacy.bootstrapVariantId
+  const layoutId = login?.layout ?? legacy.layoutId
   const { enabledLocales, quickStartContentByLocale } = await parseImportedLocalization({
     themeProps,
     localeMessages: importedLocaleMessages,
@@ -317,7 +343,10 @@ export async function importJarFile(file: File): Promise<JarImportResult> {
     stylesCssFiles,
     quickStartCss,
     properties: themeProps,
-    themeName,
+    themeName: entries[`${archiveRoot}login/theme.properties`] ? themeName : '',
+    project,
+    projectArchiveFiles,
+    sourceArchiveName: themeName,
     sourceThemeId,
     frameworkId,
     bootstrapVariantId,

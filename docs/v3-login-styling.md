@@ -16,7 +16,42 @@ Older themes can continue to use their existing classes.
 ## Reopening exports
 
 New exports do not write `META-INF/keycloak-theme-editor.json`.
-The editor recognizes the framework from the declared stylesheets and the layout from its generated CSS block.
-Comments in `theme.properties` retain the source preset and a non-default Bootstrap variant when needed; Keycloak ignores those comments.
-The older editor JSON is still accepted on import.
+The editor restores project details from the optional, versioned project descriptor.
+For older exports the editor can also use the stylesheet declarations, the
+generated layout block, and its earlier `theme.properties` comments or JSON.
 `META-INF/keycloak-themes.json` remains the runtime registration manifest.
+
+## Theme project JSON (version 1)
+
+Use **Download project JSON** in the export dialog to edit the project settings
+and **Import Project JSON** to apply them without replacing the current styles.
+A JAR or a folder ZIP also contains this single optional project descriptor at
+`META-INF/keycloak-theme-project.json`. Keycloak still reads its usual
+`META-INF/keycloak-themes.json` manifest and the generated runtime files.
+
+```json
+{
+  "version": 1,
+  "defaults": { "primaryColor": "#1955aa", "backgroundImage": null },
+  "overrides": {
+    "login": { "layout": "split", "cardRadius": 6, "backgroundColor": "#f0f3f8" },
+    "account": { "parent": "keycloak.v4" },
+    "admin": { "parent": "keycloak.v3", "primaryColor": "#a51244" },
+    "email": { "parent": "keycloak" }
+  }
+}
+```
+
+Omitted values inherit from `defaults`; `null` explicitly clears an optional
+image. Name an existing packaged image such as `img/logo.svg` under the theme
+type's resources or `common/resources` for a shared asset. Import the JAR first
+if the JSON references archived assets, then import the edited JSON.
+A new non-login type needs a parent available in the target Keycloak version;
+existing types and their files are retained when a JAR is re-exported.
+
+The login editor shows the resolved branding. Login-only settings include
+`layout` and `cardRadius` (pixels). Web theme types get a generated
+CSS file; account/admin also get the console logo property. Email writes
+`kte_*` entries in `theme.properties` for templates to consume explicitly.
+This is not a new account/admin/email visual editor or a drop-in replacement
+for the upstream Quick Theme `theme-settings.json` format.

@@ -210,7 +210,7 @@ describe('prepareThemeExportFiles', () => {
     expect(files.messagesContent).toContain('infoMessage=Line one\\nLine two')
     expect(files.messagesContent).toContain('imprintUrl=https://example.com/imprint')
     expect(files.messagesContent).toContain('dataProtectionUrl=')
-    expect(files.properties).toContain('# @kte:source-theme=v2')
+    expect(files.project?.overrides.login?.sourceThemeId).toBe('v2')
   })
 
   it('round-trips exported mode styles including background color through the import parser', async () => {

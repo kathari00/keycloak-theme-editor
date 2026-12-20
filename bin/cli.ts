@@ -9,6 +9,7 @@ import { watch } from 'chokidar'
 import { program } from 'commander'
 import { createJiti } from 'jiti'
 import { isCuratedLocale, propertiesSuffixForLocale } from '../src/features/i18n/locale-catalog'
+import { isArchiveThemeType, isSafeArchivePath, THEME_PROJECT_PATH } from '../src/features/theme-project/project'
 import { generatePreview, getJavaMajorVersion } from '../tools/generate-preview'
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..')
@@ -400,6 +401,17 @@ function writeThemeFiles(
       fs.mkdirSync(imgDir, { recursive: true })
       fs.writeFileSync(path.join(imgDir, 'favicon.ico'), Buffer.from(payload.appliedFavicon.base64Data, 'base64'))
     }
+  }
+
+  for (const [relative, encoded] of Object.entries(data.projectFiles ?? {})) {
+    const type = relative.split('/')[0]
+    if (typeof encoded !== 'string' || !isSafeArchivePath(relative)
+      || (relative !== THEME_PROJECT_PATH && !isArchiveThemeType(type))) {
+      continue
+    }
+    const location = path.join(variantRoot, ...relative.split('/'))
+    fs.mkdirSync(path.dirname(location), { recursive: true })
+    fs.writeFileSync(location, Buffer.from(encoded, 'base64'))
   }
 
   return variantRoot

@@ -1,5 +1,7 @@
 import { Alert, Button, FileUpload, Form, FormGroup, HelperText, HelperTextItem } from '@patternfly/react-core'
 import { useState } from 'react'
+import { parseThemeProject } from '../../theme-project/project'
+import { THEME_PROJECT_IMPORTED_EVENT } from '../../theme-project/project-state'
 import { importJarFile, THEME_JAR_IMPORTED_EVENT } from '../jar-import-service'
 
 interface ImportStatus {
@@ -55,6 +57,12 @@ export default function ThemeImportHelper() {
     setStatus({ tone: 'loading', message: 'Importing theme...' })
     setIsImporting(true)
     try {
+      if (selectedFile.name.toLowerCase().endsWith('.json')) {
+        const project = parseThemeProject(await selectedFile.text())
+        window.dispatchEvent(new CustomEvent(THEME_PROJECT_IMPORTED_EVENT, { detail: project }))
+        setStatus({ tone: 'success', message: 'Theme project imported' })
+        return
+      }
       const result = await importJarFile(selectedFile)
       if (typeof window !== 'undefined' && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent(THEME_JAR_IMPORTED_EVENT, { detail: result }))
@@ -65,7 +73,7 @@ export default function ThemeImportHelper() {
     catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'Error importing JAR file. Please check the file and try again.'
+        : 'Error importing theme file. Please check the file and try again.'
       setStatus({ tone: 'error', message })
     }
     finally {
@@ -75,19 +83,19 @@ export default function ThemeImportHelper() {
 
   return (
     <Form>
-      <FormGroup label="Select JAR file" fieldId="jar-file-input">
+      <FormGroup label="Select theme file" fieldId="jar-file-input">
         <FileUpload
           id="jar-file-input"
           filename={filename}
-          filenamePlaceholder="Drag and drop a .jar file or browse to upload"
+          filenamePlaceholder="Drag and drop a .jar or project .json file"
           browseButtonText="Browse"
           clearButtonText="Clear"
           onFileInputChange={handleFileInputChange}
           onClearClick={handleClear}
-          dropzoneProps={{ accept: { 'application/java-archive': ['.jar'] }, maxSize: undefined }}
+          dropzoneProps={{ accept: { 'application/java-archive': ['.jar'], 'application/json': ['.json'] }, maxSize: undefined }}
         />
         <HelperText>
-          <HelperTextItem>Upload a previously exported Keycloak theme JAR to restore styles, quick settings, and assets.</HelperTextItem>
+          <HelperTextItem>Upload a Keycloak theme JAR or a theme project JSON with shared defaults and per-type overrides.</HelperTextItem>
         </HelperText>
       </FormGroup>
 
@@ -98,7 +106,7 @@ export default function ThemeImportHelper() {
         onClick={handleImport}
         isDisabled={isImporting || !selectedFile}
       >
-        {isImporting ? 'Importing...' : 'Import JAR Theme'}
+        {isImporting ? 'Importing...' : filename.toLowerCase().endsWith('.json') ? 'Import Project JSON' : 'Import JAR Theme'}
       </Button>
     </Form>
   )

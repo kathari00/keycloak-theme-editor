@@ -8,6 +8,7 @@ import type {
   QuickStartContentByLocale,
   QuickStartContentSettings,
 } from '../editor/stores/types'
+import type { ProjectArchiveFiles, ThemeProject } from '../theme-project/project'
 
 export interface ThemeDocumentAssets {
   uploadedAssets: UploadedAsset[]
@@ -16,6 +17,9 @@ export interface ThemeDocumentAssets {
 
 export interface ThemeDocument {
   themeId: string
+  project?: ThemeProject
+  projectArchiveFiles?: ProjectArchiveFiles
+  sourceArchiveName?: string
   sourceThemeId: string
   isPresetTheme: boolean
   stylesCss: string
@@ -35,6 +39,9 @@ export interface ThemeDocument {
 
 export interface CreateThemeDocumentInput {
   themeId: string
+  project?: ThemeProject
+  projectArchiveFiles?: ProjectArchiveFiles
+  sourceArchiveName?: string
   sourceThemeId?: string
   isPresetTheme: boolean
   stylesCss: string

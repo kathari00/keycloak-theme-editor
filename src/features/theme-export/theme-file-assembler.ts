@@ -1,6 +1,8 @@
 import type { UploadedAsset } from '../assets/types'
+import type { ArchiveThemeType } from '../theme-project/project'
 import type { AssembleThemeFilesParams } from './types'
 import { base64ToBlob } from '../assets/font-css-generator'
+
 import {
   THEME_FAVICON_RESOURCE_PATH,
   THEME_FOOTER_FTL_PATH,
@@ -13,6 +15,7 @@ import {
   THEME_TEMPLATE_FTL_PATH,
   themeMessagesLocalePath,
 } from '../keycloak-theme/paths'
+import { projectArchiveFiles } from '../theme-project/archive-projection'
 
 type AssetBucketKey = 'uploadedFonts' | 'uploadedBackgrounds' | 'uploadedLogos' | 'uploadedImages'
 
@@ -47,11 +50,12 @@ function themeArchiveLoginResourcePath(loginRoot: string, resourceRelativePath: 
 
 export function generateKeycloakThemesJson(
   themeName: string,
+  types: ArchiveThemeType[] = ['login'],
 ): string {
   return JSON.stringify({
     themes: [{
       name: themeName,
-      types: ['login'],
+      types,
     }],
   }, null, 2)
 }
@@ -76,7 +80,6 @@ export async function assembleThemeFiles(
   const files: Record<string, Uint8Array> = {}
   const loginRoot = `${themeRoot}/login`
 
-  addText(files, `${metaInfPrefix}keycloak-themes.json`, generateKeycloakThemesJson(themeName))
   addText(files, themeArchiveLoginPath(loginRoot, THEME_PROPERTIES_PATH), properties)
   if (params.colorModeScript) {
     addText(files, themeArchiveLoginResourcePath(loginRoot, 'js/theme-color-mode.js'), params.colorModeScript)
@@ -132,6 +135,17 @@ export async function assembleThemeFiles(
     }
   }
 
+  const types = projectArchiveFiles({
+    themeRoot,
+    files,
+    project: params.project,
+    importedFiles: params.projectArchiveFiles,
+    sourceArchiveName: params.sourceArchiveName,
+    themeName,
+  })
+  addText(files, `${metaInfPrefix}keycloak-themes.json`, generateKeycloakThemesJson(themeName, types))
+  if (params.project)
+    addText(files, `${metaInfPrefix}keycloak-theme-project.json`, JSON.stringify(params.project, null, 2))
   return files
 }
 

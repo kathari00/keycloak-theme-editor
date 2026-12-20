@@ -72,8 +72,9 @@ test('Bulma custom CSS and framework identity survive JAR export/import', async 
     buffer: Buffer.from(exported.bytes),
   })
   await page.getByRole('button', { name: 'Import JAR Theme' }).click()
-  await expect(dialog).toBeHidden()
-  await expect(page.getByLabel('Select a style')).toHaveValue('bulma')
+  await expect(page.locator('#design-preset')).toHaveValue('bulma')
+  if (await dialog.isVisible())
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(page.getByLabel('Select a layout')).toHaveValue('split')
   const imported = await getPreviewFrame(page)
   await expect(imported.locator('#kc-login')).toHaveClass(/is-primary/)

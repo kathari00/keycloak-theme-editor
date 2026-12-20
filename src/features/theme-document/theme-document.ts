@@ -18,6 +18,9 @@ export function createQuickSettings(
 export function createThemeDocument(input: CreateThemeDocumentInput): ThemeDocument {
   return {
     themeId: input.themeId,
+    project: input.project,
+    projectArchiveFiles: input.projectArchiveFiles,
+    sourceArchiveName: input.sourceArchiveName,
     sourceThemeId: input.sourceThemeId ?? input.themeId,
     isPresetTheme: input.isPresetTheme,
     stylesCss: input.stylesCss,

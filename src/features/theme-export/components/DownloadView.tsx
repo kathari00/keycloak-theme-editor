@@ -13,7 +13,10 @@ import {
 } from '@patternfly/react-core'
 import { useEffect, useState } from 'react'
 import { useThemeDocument } from '../../theme-document'
+import { projectFromThemeDocument } from '../../theme-project/from-document'
 import { useThemeExportActions } from '../hooks/use-theme-export-actions'
+
+import { downloadBlob } from '../jar-export-service'
 import { getThemeNameError } from '../theme-validation'
 
 interface DownloadViewProps {
@@ -51,13 +54,15 @@ export default function DownloadView({ onExportComplete }: DownloadViewProps) {
   const themeNameError = getThemeNameError(themeName)
 
   useEffect(() => {
-    fetch('/api/save-theme')
+    const controller = new AbortController()
+    fetch('/api/save-theme', { signal: controller.signal })
       .then(r => r.ok ? r.json() : null)
       .then((data) => {
         if (data?.available)
           setCliMode(data)
       })
       .catch(() => {})
+    return () => controller.abort()
   }, [])
   const { themeDocument, resolvedThemeId, resolvedTheme } = useThemeDocument()
   const exportVariantId = resolvedThemeId
@@ -104,6 +109,13 @@ export default function DownloadView({ onExportComplete }: DownloadViewProps) {
       </FormGroup>
 
       <DownloadStatusAlert themeNameError={themeNameError} statusMessage={statusMessage} />
+      <Button
+        variant="link"
+        isDisabled={isExportBusy}
+        onClick={() => downloadBlob(new Blob([JSON.stringify(projectFromThemeDocument(themeDocument), null, 2)], { type: 'application/json' }), 'keycloak-theme-project.json')}
+      >
+        Download project JSON
+      </Button>
 
       {themeDocument.enabledLocales.length > 0 && (
         <Alert isInline variant="info" title="Enable internationalization on your realm" style={{ marginBottom: '1rem' }}>

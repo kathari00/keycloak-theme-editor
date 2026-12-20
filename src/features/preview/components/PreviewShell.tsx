@@ -3,6 +3,7 @@ import type { LayoutId } from '../../editor/lib/layouts/types'
 import type { ThemeDocument } from '../../theme-document'
 import { Bullseye, Spinner } from '@patternfly/react-core'
 import { useEffect, useMemo, useState } from 'react'
+import { getAssetDataUrl } from '../../assets/font-css-generator'
 import { useDarkModeState, usePreviewState } from '../../editor/hooks/use-editor'
 import { frameworkCustomCssPath } from '../../editor/lib/css-files'
 import { applyFrameworkColorScheme } from '../../editor/lib/framework-bindings/color-scheme'
@@ -10,6 +11,8 @@ import { useFrameworkBinding } from '../../editor/lib/framework-bindings/use-fra
 import { getCachedLayoutBinding, useLayoutBindingsReady } from '../../editor/lib/layouts/registry'
 import { getThemePreviewStylesPath } from '../../presets/theme-paths'
 import { themeDocumentToPreviewCss, useThemeDocument } from '../../theme-document'
+import { resolveThemeAppearance } from '../../theme-project/project'
+import { projectCssFor } from '../../theme-project/project-css'
 import patternflyV5PreviewStylesheetUrl from '../assets/patternfly-v5-preview.css?url'
 import { usePreviewRuntime } from '../hooks/use-preview-context'
 import { usePreviewLocalePages } from '../hooks/usePreviewLocalePages'
@@ -19,9 +22,35 @@ import { getEventElement } from '../lib/event-target-utils'
 import { applyFrameworkClassOverlay, setThemeDesignStylesheetDisabled } from '../lib/framework-class-overlay'
 import { applyPreviewMessageOverrides } from '../lib/preview-message-catalog'
 import { applyQuickStartTemplateContent } from '../lib/quickstart-template-content'
+
 import { sanitizePreviewHtml } from '../lib/sanitize-preview-html'
 import { createElementSelector } from '../lib/selector-utils'
 import { getVariantPages, resolveStateHtml } from '../load-generated'
+
+const PROJECT_IMAGE_MIME: Record<string, string> = {
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  ico: 'image/x-icon',
+}
+
+function projectPreviewImage(path: string, document: ThemeDocument): string {
+  const name = path.split('/').at(-1)
+  const uploaded = document.assets.uploadedAssets.find(asset => asset.name === name)
+  if (uploaded)
+    return getAssetDataUrl(uploaded)
+  const bytes = document.projectArchiveFiles?.[`common/resources/${path}`]
+  const mimeType = PROJECT_IMAGE_MIME[path.split('.').at(-1)?.toLowerCase() ?? '']
+  if (!bytes || !mimeType)
+    return `../${path}`
+  let binary = ''
+  for (const byte of bytes)
+    binary += String.fromCharCode(byte)
+  return `data:${mimeType};base64,${btoa(binary)}`
+}
 
 const deviceWidthMap = { desktop: '100%', tablet: '900px', mobile: '430px' } as const
 interface PreviewStyleParams {
@@ -30,6 +59,7 @@ interface PreviewStyleParams {
   stylesCss: string
   frameworkOverridesCss: string
   quickStartBaseCss: string
+  projectCss: string
   preferStylesheetTokens: boolean
   googleFontUrls: string[]
   quickStartOverridesCss: string
@@ -146,6 +176,7 @@ function applyPreviewStyles(params: PreviewStyleParams): void {
   const {
     doc,
     quickStartBaseCss,
+    projectCss,
     preferStylesheetTokens,
     stylesCss,
     frameworkOverridesCss,
@@ -173,6 +204,7 @@ function applyPreviewStyles(params: PreviewStyleParams): void {
     ['preview-framework-binding', frameworkBinding.bindingCss],
     ['preview-layout-css', layoutBinding.css],
     ['preview-framework-overrides', frameworkOverridesCss],
+    ['preview-theme-project', projectCss],
     ['preview-selection-outline', '[data-preview-selected="true"] { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }'],
   ] as const
 
@@ -259,9 +291,16 @@ export function PreviewShell({ onHorizontalSwipe }: PreviewShellProps = {}) {
     ? themeDocument.stylesCssFiles[customCssPath] ?? ''
     : ''
 
+  const projectCss = themeDocument.project
+    ? projectCssFor('login', resolveThemeAppearance(themeDocument.project, 'login'), {
+        imageUrl: path => projectPreviewImage(path, themeDocument),
+        cardRadius: themeDocument.project.overrides.login?.cardRadius,
+      })
+    : ''
   const preferStylesheetTokens = themeDocument.sourceThemeId === 'v3'
   const editorStyleParams = useMemo(() => ({
     preferStylesheetTokens,
+    projectCss,
     quickStartBaseCss: themeDocument.isPresetTheme ? themeDocument.quickStartCss : '',
     googleFontUrls: editorCss.googleFontUrls,
     quickStartOverridesCss: editorCss.quickStartCss,
@@ -271,7 +310,7 @@ export function PreviewShell({ onHorizontalSwipe }: PreviewShellProps = {}) {
     frameworkBinding,
     frameworkOverridesCss,
     layoutId: themeDocument.layoutId,
-  }), [preferStylesheetTokens, themeDocument.isPresetTheme, themeDocument.quickStartCss, frameworkBinding, frameworkOverridesCss, themeDocument.layoutId, editorCss.googleFontUrls, editorCss.quickStartCss, editorCss.uploadedFontsCss, editorCss.uploadedImagesCss, editorCss.appliedAssetsCss])
+  }), [preferStylesheetTokens, projectCss, themeDocument.isPresetTheme, themeDocument.quickStartCss, frameworkBinding, frameworkOverridesCss, themeDocument.layoutId, editorCss.googleFontUrls, editorCss.quickStartCss, editorCss.uploadedFontsCss, editorCss.uploadedImagesCss, editorCss.appliedAssetsCss])
 
   const preparedSrcDoc = useMemo(
     () => preparePreviewSrcDoc(pageHtml, themeStylesPath),

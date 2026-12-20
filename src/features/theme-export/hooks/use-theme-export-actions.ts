@@ -2,9 +2,11 @@ import type { ThemeDefaultAsset, ThemeId } from '../../presets/types'
 import type { ThemeDocument } from '../../theme-document'
 import type { JarBuildParams } from '../types'
 import { useState } from 'react'
+import { isArchiveThemeType, resolveThemeAppearance, THEME_PROJECT_PATH, THEME_PROJECT_STYLES } from '../../theme-project/project'
 import { fetchDefaultAssetBlobs } from '../default-asset-blobs'
 import { buildFolderZipBlob, buildJarBlob, downloadBlob, saveWithFilePicker, writeToDirectory } from '../jar-export-service'
 import { prepareThemeExportFiles } from '../prepare-theme-export-files'
+import { assembleThemeFiles } from '../theme-file-assembler'
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -138,14 +140,30 @@ export function useThemeExportActions(params: UseThemeExportActionsParams) {
     let closeOnSuccess = false
     try {
       const writeParams = await prepareThemeExportFiles({ themeDocument, themeName })
-      const { extraBlobs, ...serializable } = writeParams
+      const { extraBlobs, project, projectArchiveFiles, ...serializable } = writeParams
       const themeImages = Object.fromEntries(await Promise.all(
         Object.entries(extraBlobs ?? {}).map(async ([path, blob]) => [path, await blobToBase64(blob)]),
+      ))
+      const assembled = await assembleThemeFiles(writeParams, 'project', 'project/META-INF/')
+      const branding = project ? resolveThemeAppearance(project, 'login') : {}
+      const extraLoginFiles = new Set([
+        'login/theme.properties',
+        `login/resources/${THEME_PROJECT_STYLES}`,
+        ...[branding.logo, branding.backgroundImage].filter(Boolean).map(image => `login/resources/${image}`),
+      ])
+      const projectFiles = Object.fromEntries(await Promise.all(
+        Object.entries(assembled).flatMap(([path, bytes]) => {
+          const relative = path.slice('project/'.length)
+          const type = relative.split('/')[0]
+          if (relative === THEME_PROJECT_PATH || extraLoginFiles.has(relative) || (type !== 'login' && isArchiveThemeType(type)))
+            return [blobToBase64(new Blob([new Uint8Array(bytes)])).then(data => [relative, data] as const)]
+          return []
+        }),
       ))
       const response = await fetch('/api/save-theme', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ variantId: exportVariantId, ...serializable, themeImages }),
+        body: JSON.stringify({ variantId: exportVariantId, ...serializable, themeImages, projectFiles }),
       })
       const result = await response.json()
       if (!result.success) {

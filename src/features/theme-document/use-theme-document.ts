@@ -16,6 +16,7 @@ import {
 import { DEFAULT_BOOTSTRAP_VARIANT_ID, DEFAULT_FRAMEWORK_ID } from '../editor/lib/framework-bindings/types'
 import { DEFAULT_LAYOUT_ID } from '../editor/lib/layouts/types'
 import { resolveThemeIdFromConfig, useThemeConfig } from '../presets/queries'
+import { themeProjectStore } from '../theme-project/project-state'
 import { createQuickSettings, createThemeDocument } from './theme-document'
 
 export interface ThemeDocumentContext {
@@ -29,6 +30,7 @@ export interface ThemeDocumentContext {
 
 export function useThemeDocument(): ThemeDocumentContext {
   const { uploadedAssets, appliedAssets } = useUploadedAssetsState()
+  const { project, archiveFiles, sourceArchiveName } = themeProjectStore()
   const { selectedThemeId } = usePresetState()
   const { stylesCss, themeQuickStartDefaults } = useStylesCssState()
   const { stylesCssFiles } = useCssFilesState()
@@ -60,6 +62,9 @@ export function useThemeDocument(): ThemeDocumentContext {
   const quickSettings = useMemo(() => createQuickSettings(colors, content), [colors, content])
   const themeDocument = useMemo(() => createThemeDocument({
     themeId: resolvedThemeId,
+    project,
+    projectArchiveFiles: archiveFiles,
+    sourceArchiveName,
     isPresetTheme,
     stylesCss,
     stylesCssFiles,
@@ -75,6 +80,7 @@ export function useThemeDocument(): ThemeDocumentContext {
     appliedAssets,
   }), [
     appliedAssets,
+    archiveFiles,
     bootstrapVariantId,
     enabledLocales,
     frameworkId,
@@ -88,6 +94,8 @@ export function useThemeDocument(): ThemeDocumentContext {
     stylesCssFiles,
     themeQuickStartDefaults,
     uploadedAssets,
+    project,
+    sourceArchiveName,
   ])
 
   return useMemo(() => ({

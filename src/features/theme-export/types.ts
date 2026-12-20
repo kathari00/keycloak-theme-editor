@@ -2,6 +2,7 @@ import type { AppliedAssets, UploadedAsset } from '../assets/types'
 import type { BootstrapVariantId, FrameworkId } from '../editor/lib/framework-bindings/types'
 import type { LayoutId } from '../editor/lib/layouts/types'
 import type { QuickSettings, QuickStartContentByLocale } from '../editor/stores/types'
+import type { ProjectArchiveFiles, ThemeProject } from '../theme-project/project'
 
 export interface ThemeExportPayload {
   generatedCss: string
@@ -14,6 +15,9 @@ export interface ThemeExportPayload {
 
 export interface AssembleThemeFilesParams {
   themeName: string
+  project?: ThemeProject
+  projectArchiveFiles?: ProjectArchiveFiles
+  sourceArchiveName?: string
   properties: string
   templateFtl: string
   footerFtl: string | null
@@ -46,6 +50,9 @@ export interface JarImportResult {
   quickStartCss?: string
   properties: string
   themeName: string
+  project?: ThemeProject
+  projectArchiveFiles?: ProjectArchiveFiles
+  sourceArchiveName?: string
   sourceThemeId?: string
   frameworkId?: FrameworkId
   bootstrapVariantId?: BootstrapVariantId

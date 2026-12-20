@@ -6,14 +6,14 @@ const FILE_STREAM_CLOSE_TIMEOUT_MS = 4000
 
 /** Convert flat path→data map to fflate's nested directory structure */
 function buildNestedZipData(files: Record<string, Uint8Array>): Record<string, any> {
-  const root: Record<string, any> = {}
+  const root: Record<string, any> = Object.create(null)
   for (const [path, data] of Object.entries(files)) {
     const parts = path.split('/')
     let current = root
     for (let i = 0; i < parts.length - 1; i++) {
       const dir = parts[i]
       if (!current[dir]) {
-        current[dir] = {}
+        current[dir] = Object.create(null)
       }
       current = current[dir]
     }
