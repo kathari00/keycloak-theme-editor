@@ -17,11 +17,11 @@
   <a href="https://www.npmjs.com/package/keycloak-theme-editor"><img src="https://img.shields.io/npm/dm/keycloak-theme-editor" alt="npm downloads"></a>
 </p>
 
-## Quick Start
+## Theme gallery
 
-Head to **[keycloak-theme-editor.org](https://keycloak-theme-editor.org)** and start designing your theme.
+Browse the curated login themes and download a deployable JAR, a source ZIP, or a portable branding preset. Start with `npm run dev` and open the root URL. The classic editor stays available at `/editor.html`; its local CLI and existing exports still work.
 
-Need custom FreeMarker templates? Check the [docs](https://docs.keycloak-theme-editor.org) for the CLI setup.
+[Develop a custom theme with Keycloak](docs/local-theme-workflow.md): use Erik’s runner for official releases or start the review fork directly, and package the same source folder with `npm run pack:theme`.
 
 ## Features
 

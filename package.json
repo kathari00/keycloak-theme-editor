@@ -27,6 +27,7 @@
     "bin/kc-mocks.d.ts",
     "bin/kc-mocks.js",
     "dist/",
+    "tools/pack-theme.mjs",
     "tools/preview-renderer/lib/",
     "tools/preview-renderer/preview-renderer.jar"
   ],
@@ -58,7 +59,9 @@
     "build:keycloak-fixture": "npx --no-install tsx tools/build-theme-fixture.ts",
     "test:keycloak-integration": "npm run build:keycloak-fixture && playwright test --config=e2e/keycloak-integration/playwright.config.ts",
     "generate:carbon": "tsx tools/generate-carbon.ts",
-    "generate:bulma": "tsx tools/generate-bulma.ts"
+    "generate:bulma": "tsx tools/generate-bulma.ts",
+    "pack:theme": "node tools/pack-theme.mjs",
+    "test:pack-theme": "node --test tools/__tests__/pack-theme.node.mjs"
   },
   "dependencies": {
     "@carbon/styles": "^1.115.0",

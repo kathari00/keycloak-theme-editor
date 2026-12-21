@@ -25,6 +25,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: { gallery: 'index.html', editor: 'editor.html' },
       output: {
         manualChunks(id) {
           const normalizedId = id.replace(/\\/g, '/')

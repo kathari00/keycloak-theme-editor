@@ -37,7 +37,8 @@ describe('preview context from saved Keycloak settings', () => {
       title: 'Sign in to North & South <Demo>',
     })
     const config = defineConfig({ pages: { 'login.ftl': context } })
-    const resolved = resolveContextMocks({ pages: config.pages ?? {}, states: {} })
+    expect(config.pages?.['login.ftl']).toBe(context)
+    const resolved = resolveContextMocks({ pages: { 'login.ftl': context }, states: {} })
     expect(resolved.pages['login.ftl']).toMatchObject({
       realm: context.realm,
       client: context.client,

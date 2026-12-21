@@ -1,6 +1,6 @@
 import type { UserMocks } from '../tools/generate-preview'
 import { Buffer } from 'node:buffer'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
@@ -235,7 +235,7 @@ function serveDistSpa(
     return
   }
 
-  const indexPath = path.join(distDir, 'index.html')
+  const indexPath = path.join(distDir, 'editor.html')
   if (!sendFile(res, indexPath)) {
     res.writeHead(404)
     res.end('Not found')
@@ -875,6 +875,20 @@ async function main() {
     .option('--themes-root <dir>', 'Target directory; defaults to the current working directory')
     .action((opts: { themesRoot?: string }) => {
       initMockFiles(opts)
+    })
+
+  program
+    .command('pack <theme-folder> <output.jar>')
+    .description('Package the theme files as a deployable Keycloak JAR without Java')
+    .action((themeFolder: string, output: string) => {
+      const result = spawnSync(process.execPath, [
+        path.join(PACKAGE_ROOT, 'tools', 'pack-theme.mjs'),
+        themeFolder,
+        output,
+      ], { stdio: 'inherit' })
+      if (result.error)
+        throw result.error
+      process.exitCode = result.status ?? 1
     })
 
   program

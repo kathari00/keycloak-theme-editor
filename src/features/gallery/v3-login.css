@@ -1,0 +1,368 @@
+:root {
+    --keycloak-bg-default-image: url("../img/keycloak-bg-darken.svg");
+    --keycloak-logo-url: var(--quickstart-logo-url, url("../img/keycloak-logo-text.svg"));
+    --keycloak-logo-height: var(--quickstart-logo-height, 63px);
+    --keycloak-logo-width: var(--quickstart-logo-width, 300px);
+    --keycloak-card-top-color: var(--quickstart-primary-color, var(--pf-t--global--color--brand--default));
+
+    /* Login theme overrides. Omitted values keep the native defaults. */
+    --kc-login-primary-hsl: hsl(var(--quickstart-primary-h) var(--quickstart-primary-s) var(--quickstart-primary-l));
+    --kc-login-secondary-hsl: hsl(var(--quickstart-secondary-h) var(--quickstart-secondary-s) var(--quickstart-secondary-l));
+    --kc-login-primary-contrast: hsl(0 0% var(--quickstart-primary-invert-l));
+    --kc-login-primary: var(--quickstart-primary-color, var(--quickstart-primary-color-light, var(--kc-login-primary-hsl)));
+    --kc-login-secondary: var(--quickstart-secondary-color, var(--quickstart-secondary-color-light, var(--kc-login-secondary-hsl)));
+    --kc-login-background-color: var(--quickstart-bg-color, var(--quickstart-bg-color-light, transparent));
+    --kc-login-text: var(--quickstart-text-primary-light);
+    --kc-login-muted-text: var(--quickstart-text-secondary-light);
+    --kc-login-card-background: var(--quickstart-card-bg-color);
+    --kc-login-card-shadow: var(--pf-t--global--box-shadow--glass--default);
+}
+
+:root.pf-v6-theme-dark {
+    --kc-login-primary: var(--quickstart-primary-color-dark, var(--quickstart-primary-color, var(--kc-login-primary-hsl)));
+    --kc-login-secondary: var(--quickstart-secondary-color-dark, var(--quickstart-secondary-color, var(--kc-login-secondary-hsl)));
+    --kc-login-background-color: var(--quickstart-bg-color-dark, var(--quickstart-bg-color, transparent));
+    --kc-login-text: var(--quickstart-text-primary-dark);
+    --kc-login-muted-text: var(--quickstart-muted-text-color-dark, var(--quickstart-text-secondary-dark));
+    --kc-login-card-background: var(--quickstart-card-bg-color-dark, var(--quickstart-card-bg-color));
+    --kc-login-card-shadow: var(--pf-t--global--box-shadow--lg);
+}
+
+.pf-v6-c-login__container {
+    grid-template-columns: var(--keycloak-login-card-width, 34rem);
+    grid-template-areas: "header"
+                         "main"
+}
+
+/* Keep the mobile and native card flow. Desktop layouts only place the existing
+   main and brand regions; they never replace markup or change tab order. */
+@media (min-width: 56rem) {
+    .pf-v6-c-login__container[data-kc-part="container"]:has(> [data-kc-part="card"]):not(:has(> .kc-login-aside)) {
+        grid-template-columns: var(--quickstart-layout-columns, minmax(0, var(--keycloak-login-card-width, 34rem)));
+        grid-template-areas: var(--quickstart-layout-areas, "header" "main");
+        width: var(--quickstart-layout-width, auto);
+        max-width: var(--quickstart-layout-width, 100%);
+        column-gap: var(--quickstart-layout-gap, normal);
+        align-items: var(--quickstart-layout-align, normal);
+        background: var(--quickstart-layout-surface-background, transparent);
+        overflow: var(--quickstart-layout-surface-clip, visible);
+        border-radius: var(--quickstart-layout-surface-radius, 0);
+        box-shadow: var(--quickstart-layout-surface-shadow, none);
+
+        > #kc-header {
+            --kc-login-brand-color: var(--quickstart-layout-brand-text, hsl(0 0% var(--quickstart-bg-invert-l, 100%)));
+            padding: var(--quickstart-layout-brand-padding, var(--pf-v6-c-login__header--Padding, 0));
+            background-color: var(--quickstart-layout-brand-background, transparent);
+            border-radius: var(--quickstart-layout-panel-radius, var(--quickstart-border-radius, var(--pf-t--global--border--radius--large)));
+            display: grid;
+            place-items: center;
+            min-width: 0;
+        }
+
+        > [data-kc-part="card"] {
+            align-self: var(--quickstart-layout-align, start);
+            margin-block-end: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__main--MarginBlockEnd));
+            border-radius: var(--quickstart-layout-panel-radius, var(--pf-v6-c-login__main--BorderRadius));
+            background-color: var(--quickstart-layout-panel-background, var(--pf-v6-c-login__main--BackgroundColor));
+            box-shadow: var(--quickstart-layout-panel-shadow, var(--pf-v6-c-login__main--BoxShadow));
+            border-top-width: var(--quickstart-layout-panel-border, 4px);
+        }
+
+        @media (width < 75rem) {
+            display: var(--quickstart-layout-display, block);
+        }
+
+        @media (min-width: 75rem) {
+            padding-inline-start: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__container--PaddingInlineStart));
+            padding-inline-end: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__container--PaddingInlineEnd));
+
+            > #kc-header {
+                margin-block-start: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__header--xl--MarginBlockStart));
+            }
+        }
+    }
+}
+
+/* Two-column layout when a custom aside.ftl provides side content */
+.kc-login-aside {
+    align-self: center;
+}
+
+@media (min-width: 75rem) {
+    .pf-v6-c-login__container:has(.kc-login-aside) {
+        grid-template-columns: var(--keycloak-login-card-width, 34rem) minmax(18rem, 34rem);
+        grid-template-areas: "header header"
+                             "main aside";
+        max-width: none;
+    }
+
+    .kc-login-aside {
+        grid-area: aside;
+    }
+}
+
+.pf-v6-c-login__main {
+    border-top: 4px solid var(--kc-login-primary, var(--keycloak-card-top-color));
+    --pf-v6-c-login__main--BackgroundColor: var(--kc-login-card-background, var(--pf-t--global--background--color--glass--primary--default, var(--pf-t--global--background--color--primary--default)));
+    --pf-v6-c-login__main--BorderRadius: var(--quickstart-border-radius, var(--pf-t--global--border--radius--large));
+    --pf-v6-c-login__main--BoxShadow: var(--quickstart-card-shadow, var(--kc-login-card-shadow));
+}
+
+.pf-v6-c-login__main-header {
+    border-top: none;
+}
+
+.login-pf .pf-v6-c-login {
+    font-family: var(--quickstart-font-family, var(--pf-t--global--font--family--body));
+    color: var(--kc-login-text, var(--pf-t--global--text--color--regular));
+}
+
+.login-pf .pf-v6-c-title {
+    font-family: var(--quickstart-heading-font-family, var(--pf-t--global--font--family--heading));
+}
+
+.login-pf :is(.pf-v6-u-color-200, .pf-v6-c-login__main-header-desc, .pf-v6-c-login__main-footer-band) {
+    color: var(--kc-login-muted-text, var(--pf-t--global--text--color--subtle));
+}
+
+.login-pf .pf-v6-c-button.pf-m-primary {
+    --pf-v6-c-button--m-primary--BackgroundColor: var(--kc-login-primary, var(--pf-t--global--color--brand--default));
+    --pf-v6-c-button--m-primary--Color: var(--kc-login-primary-contrast, var(--pf-t--global--text--color--on-brand--default));
+    --pf-v6-c-button--m-primary--hover--BackgroundColor: var(--kc-login-primary, var(--pf-t--global--color--brand--hover));
+    --pf-v6-c-button--m-primary--hover--Color: var(--kc-login-primary-contrast, var(--pf-t--global--text--color--on-brand--hover));
+}
+
+.login-pf .pf-v6-c-button.pf-m-secondary:not(.pf-m-danger) {
+    --pf-v6-c-button--m-secondary--Color: var(--kc-login-secondary, var(--pf-t--global--text--color--brand--default));
+    --pf-v6-c-button--m-secondary--BorderColor: var(--kc-login-secondary, var(--pf-t--global--border--color--brand--default));
+    --pf-v6-c-button--m-secondary--hover--BorderColor: var(--kc-login-secondary, var(--pf-t--global--border--color--brand--hover));
+    --pf-v6-c-button--m-secondary--hover--Color: var(--kc-login-secondary, var(--pf-t--global--text--color--brand--hover));
+}
+
+.pf-v6-theme-dark .pf-v6-c-form-control:not(.pf-m-readonly) {
+    --pf-v6-c-form-control--BackgroundColor: var(--quickstart-input-bg-color-dark, var(--pf-t--global--background--color--control--default));
+    --pf-v6-c-form-control--before--BorderColor: var(--quickstart-input-border-color-dark, var(--pf-t--global--border--color--control--default));
+}
+
+/* Info section - top margin + bottom padding */
+.pf-v6-c-login__main-footer-band:first-child {
+    margin-block-start: var(--pf-t--global--spacer--lg);
+}
+
+.pf-v6-c-login__main-footer-band:last-child {
+    padding-bottom: 0;
+}
+/* Info section */
+
+.login-pf body {
+    background-color: var(--kc-login-background-color);
+    background-image: var(--keycloak-bg-logo-url, var(--quickstart-bg-image, var(--quickstart-bg-logo-url, var(--keycloak-bg-default-image))));
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-attachment: fixed;
+    background-size: cover;
+    min-height: 100%;
+    height: auto;
+}
+
+div.kc-logo-text {
+    background-image: var(--keycloak-logo-url);
+    height: var(--keycloak-logo-height);
+    width: var(--keycloak-logo-width);
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
+    margin: 0 auto;
+}
+
+div.kc-logo-text span {
+    display: none;
+}
+
+.kc-login-tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.kc-login-tooltip .kc-tooltip-text{
+    top:-3px;
+    left:160%;
+    background-color: black;
+    visibility: hidden;
+    color: #fff;
+
+    min-width:130px;
+    text-align: center;
+    border-radius: 2px;
+    box-shadow:0 1px 8px rgba(0,0,0,0.6);
+    padding: 5px;
+
+    position: absolute;
+    opacity:0;
+    transition:opacity 0.5s;
+}
+
+/* Show tooltip */
+.kc-login-tooltip:hover .kc-tooltip-text {
+    visibility: visible;
+    opacity:0.7;
+}
+
+/* Arrow for tooltip */
+.kc-login-tooltip .kc-tooltip-text::after {
+    content: " ";
+    position: absolute;
+    top: 15px;
+    right: 100%;
+    margin-top: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: transparent black transparent transparent;
+}
+
+#kc-recovery-codes-list {
+    columns: 2;
+}
+
+#certificate_subjectDN {
+    overflow-wrap: break-word
+}
+
+#kc-verify-email-form {
+    margin-top: 24px;
+}
+
+#kc-header-wrapper {
+    font-size: 29px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    line-height: 1.2em;
+    white-space: normal;
+    color: var(--kc-login-brand-color, hsl(0 0% var(--quickstart-bg-invert-l, 100%))) !important;
+    text-align: center;
+}
+
+#kc-code pre code {
+    word-break: break-all;
+}
+
+hr {
+    margin-top: var(--pf-t--global--spacer--sm);
+    margin-bottom: var(--pf-t--global--spacer--md);
+}
+
+/* Social/identity providers */
+
+/* Allow long provider labels to shrink and wrap inside their buttons. */
+#kc-social-providers a.pf-v6-c-button {
+    height: auto;
+    min-width: 0;
+    white-space: normal;
+}
+
+#kc-social-providers a.pf-v6-c-button > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+#kc-social-providers img,
+#kc-social-providers picture {
+    flex-shrink: 0;
+    height: var(--pf-t--global--font--size--xl);
+    width: var(--pf-t--global--font--size--xl);
+    object-fit: contain;
+}
+
+/* Stretch provider buttons to the tallest button in each grid row. */
+#kc-social-providers ul.pf-v6-l-grid {
+    align-items: stretch;
+}
+
+#kc-social-providers ul.pf-v6-l-grid > li {
+    display: flex;
+}
+
+#kc-social-providers ul.pf-v6-l-grid > li > a {
+    flex: 1;
+}
+
+/* Remove bottom padding when no info section follows (e.g. registration disabled) */
+#kc-social-providers:last-child .pf-v6-c-login__main-body {
+    padding-bottom: 0 !important;
+}
+
+/* Use a gray border instead of the tertiary default (near-black in light theme) */
+#kc-social-providers .pf-v6-c-button.pf-m-tertiary {
+    --pf-v6-c-button--m-tertiary--BorderColor: var(--pf-t--global--border--color--default);
+    --pf-v6-c-button--m-tertiary--hover--BorderColor: var(--pf-t--global--border--color--hover);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#kc-social-providers ul > li:last-child {
+    padding-bottom: 0 !important;
+}
+
+/* Named divider */
+
+.kc-login-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-t--global--spacer--md);
+    margin: var(--pf-t--global--spacer--md) 0 var(--pf-t--global--spacer--md);
+}
+
+.kc-login-divider::before,
+.kc-login-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--pf-t--global--border--color--default);
+}
+
+/* QR code */
+
+/* Shown at its own size, so each module keeps whole pixels and sharp edges for a scanner */
+.kc-qr-code img {
+    max-width: 100%;
+    image-rendering: pixelated;
+    border-radius: 10px;
+    border: 2px solid var(--pf-t--global--border--color--default);
+    box-shadow: var(--pf-t--global--box-shadow--lg--right);
+}
+
+@media (prefers-color-scheme: dark) {
+    .kc-qr-code img {
+        border: none;
+        box-shadow: none;
+    }
+}
+
+@media (min-width: 768px) {
+    div.pf-v6-c-login__main-header:has(.pf-v6-c-login__main-header-utilities) {
+        grid-template-columns: 70% 30%;
+    }
+}
+
+#kc-form-webauthn {
+    gap: 0.875rem;
+}
+p.instruction {
+    margin: 0 0 var(--pf-t--global--spacer--md);
+}
+
+p.instruction:last-child,
+p.instruction:has(+ .pf-v6-c-login__main-footer),
+.pf-v6-c-form p.instruction {
+    margin-bottom: 0;
+}
+
+.form-actions {
+  margin-bottom: var(--pf-t--global--spacer--md);
+}
+
+.pf-v6-c-form__actions .pf-v6-c-button {
+    white-space: normal;
+    overflow-wrap: break-word;
+    hyphens: auto;
+}

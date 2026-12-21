@@ -101,25 +101,59 @@ const shadow: Record<string, string> = {
 
 const layouts: Record<string, Record<string, string>> = {
   horizontal: {
-    columns: "minmax(12rem,1fr) minmax(20rem,1.15fr)",
+    columns: "minmax(0,.82fr) minmax(0,1.18fr)",
     areas: '"header main"',
-    width: "min(65rem,100% - 3rem)",
-    gap: "clamp(1rem,4vw,4rem)",
+    width: "min(61rem,100% - 3rem)",
+    gap: "clamp(.75rem,2vw,2rem)",
     align: "center",
-    "brand-padding": "0",
-    "brand-background": "transparent",
+    display: "grid",
+    "brand-padding": "clamp(1.25rem,3vw,2.5rem)",
+    "brand-text": "var(--pf-t--global--text--color--regular)",
+    "panel-spacing": "0",
+    "panel-radius": "0",
+    "panel-shadow": "none",
+    "panel-border": "0",
+    "panel-background": "transparent",
+    "surface-background":
+      "var(--kc-login-card-background,var(--pf-t--global--background--color--primary--default))",
+    "surface-clip": "hidden",
+    "surface-radius":
+      "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))",
+    "surface-shadow":
+      "var(--quickstart-card-shadow,var(--kc-login-card-shadow))",
   },
   split: {
-    columns: "minmax(20rem,1fr) minmax(20rem,1fr)",
-    areas: '"main header"',
-    width: "min(90rem,100% - 3rem)",
+    columns: "minmax(0,.88fr) minmax(0,1.12fr)",
+    areas: '"header main"',
+    width: "min(64rem,100% - 3rem)",
     gap: "0",
     align: "stretch",
-    "brand-padding": "clamp(1rem,5vw,5rem)",
+    display: "grid",
+    "brand-padding": "clamp(1.5rem,4vw,3rem)",
+    "brand-text": "#fff",
+    "panel-spacing": "0",
+    "panel-radius": "0",
+    "panel-shadow": "none",
+    "panel-border": "0",
+    "surface-clip": "hidden",
+    "surface-radius":
+      "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))",
+    "surface-shadow":
+      "var(--quickstart-card-shadow,var(--kc-login-card-shadow))",
     "brand-background":
       "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)",
   },
 };
+
+function foregroundLightness(color: string): string {
+  const [r, g, b] = [1, 3, 5].map((index) => {
+    const srgb = parseInt(color.slice(index, index + 2), 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(0.0525) - 0.05
+    ? "0%"
+    : "100%";
+}
 
 export function buildBrandingTokens(input: Branding): Record<string, string> {
   const branding = readBranding(input);
@@ -137,17 +171,16 @@ export function buildBrandingTokens(input: Branding): Record<string, string> {
     }
   }
   if (branding.primaryColor) {
-    const [r, g, b] = [1, 3, 5].map((index) => {
-      const srgb =
-        parseInt(branding.primaryColor!.slice(index, index + 2), 16) / 255;
-      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-    });
-    tokens["--quickstart-primary-invert-l"] =
-      0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(0.0525) - 0.05
-        ? "0%"
-        : "100%";
+    tokens["--quickstart-primary-invert-l"] = foregroundLightness(
+      branding.primaryColor,
+    );
   }
-  if (branding.backgroundColor) tokens["--quickstart-bg-image"] = "none";
+  if (branding.backgroundColor) {
+    tokens["--quickstart-bg-image"] = "none";
+    tokens["--quickstart-bg-invert-l"] = foregroundLightness(
+      branding.backgroundColor,
+    );
+  }
   if (branding.cardRadius)
     tokens["--quickstart-border-radius"] = radius[branding.cardRadius];
   if (branding.cardShadow)

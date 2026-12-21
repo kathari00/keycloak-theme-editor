@@ -10,7 +10,7 @@ export async function prepareAppTest(page: Page) {
 }
 
 export async function openApp(page: Page) {
-  await page.goto('/')
+  await page.goto('/editor.html')
   await expect(page.locator('#root')).not.toBeEmpty()
   await expect(page.getByRole('button', { name: 'Open editor menu' })).toBeVisible()
   await expect(page.locator('iframe')).toBeVisible()
