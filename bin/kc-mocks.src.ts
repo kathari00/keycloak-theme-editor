@@ -418,6 +418,71 @@ export type StatesByPageId = {
   [P in PageId]?: P extends KnownPageId ? Record<string, PageOverrideById[P]> : Record<string, PageOverride>
 }
 
+/**
+ * Turn saved Admin API representations into the display-only portion of a local
+ * FreeMarker fixture. Never copy entire realm/client objects into the renderer:
+ * those can contain credentials, live URLs, and unrelated configuration.
+ */
+export function contextFromKeycloakSettings(
+  realm: {
+    realm?: string
+    displayName?: string
+    internationalizationEnabled?: boolean
+    registrationEmailAsUsername?: boolean
+    loginWithEmailAllowed?: boolean
+    rememberMe?: boolean
+    resetPasswordAllowed?: boolean
+    registrationAllowed?: boolean
+    duplicateEmailsAllowed?: boolean
+  },
+  client?: { clientId?: string, name?: string, description?: string },
+): CommonPageOverride {
+  const name = typeof realm.realm === 'string' ? realm.realm : undefined
+  const displayName = typeof realm.displayName === 'string' && realm.displayName.trim()
+    ? realm.displayName
+    : name
+  const realmContext: RealmOverride = {}
+  if (name !== undefined)
+    realmContext.name = name
+  if (displayName !== undefined) {
+    realmContext.displayName = displayName
+    // Upstream v3 consumes displayNameHtml. Generate it from plain text,
+    // rather than copying markup from an administrative export.
+    realmContext.displayNameHtml = displayName.replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      '\'': '&#39;',
+    })[char]!)
+  }
+  for (const field of [
+    'internationalizationEnabled',
+    'registrationEmailAsUsername',
+    'loginWithEmailAllowed',
+    'rememberMe',
+    'resetPasswordAllowed',
+    'registrationAllowed',
+    'duplicateEmailsAllowed',
+  ] as const) {
+    if (typeof realm[field] === 'boolean')
+      realmContext[field] = realm[field]
+  }
+
+  const context: CommonPageOverride = { realm: realmContext }
+  if (displayName !== undefined)
+    context.title = `Sign in to ${displayName}`
+  if (client) {
+    const clientContext: ClientOverride = {}
+    for (const field of ['clientId', 'name', 'description'] as const) {
+      if (typeof client[field] === 'string')
+        clientContext[field] = client[field]
+    }
+    context.client = clientContext
+  }
+  return context
+}
+
 export function defineConfig(config: KcPageConfig): KcPageConfig {
   return config
 }
