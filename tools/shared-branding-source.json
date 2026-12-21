@@ -1,8 +1,8 @@
 {
-  "commit": "bed07d1ab46e3b84cbb3681801c3cf2756313b50",
+  "commit": "a0e1a35cc9f69ede3494c5180ae0e9de6723c963",
   "files": {
-    "SharedBrandingPanel.tsx": "8b1de67dc3a6976540b489cecfbb6c8bdcf66fae21b0ee4b1eca889e22703e88",
-    "preset.ts": "ebd7ba56ac5cb07c3c75480f21114395e493b24395eedbafc3b9ea22c67d881b",
-    "shared-branding.css": "1be57b0095e5914655b4f21e865a57b0100a2571ba832062d6962491be4e92b8"
+    "SharedBrandingPanel.tsx": "53c209e4ddbf782806dfd59ab3bdfaa6655a7318eec31f06ef3fd00bf9926309",
+    "preset.ts": "4a8b85a764724370f94f685f79c0d16fb7aa707facc264300615ad5cfe12693e",
+    "shared-branding.css": "565dd16aa20b0ae170a9c458238f5405c9f3c85167272846a50215a0f23f7033"
   }
 }

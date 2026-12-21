@@ -12,4 +12,12 @@ export const layoutSelectionActions = {
       },
     }))
   },
+  clearLayoutIdForTheme: (themeId?: string) => {
+    const themeKey = getActiveThemeKey(themeId)
+    presetStore.setState((state) => {
+      const layoutIdByTheme = { ...state.layoutIdByTheme }
+      delete layoutIdByTheme[themeKey]
+      return { layoutIdByTheme }
+    })
+  },
 }

@@ -2,6 +2,7 @@ import type { BootstrapVariantId, FrameworkId } from '../../lib/framework-bindin
 import type { LayoutId } from '../../lib/layouts/types'
 import type { StyleOptionId } from '../../lib/style-options'
 import type { QuickSettingsStyle } from '../../stores/types'
+import type { Branding, BrandingField } from '../shared-branding/preset'
 import type { FontOption } from './useQuickStartSettings'
 import {
   Flex,
@@ -17,6 +18,8 @@ import {
 import { InfoCircleIcon } from '@patternfly/react-icons'
 import { useRef } from 'react'
 import { editorActions } from '../../actions'
+import { applyQuickSettingsStyleUpdate, getActiveThemeKey, SHARED_QUICK_SETTINGS_STYLE_KEYS } from '../../actions/quick-settings-style-state'
+import { useLayoutIdByThemeState } from '../../hooks/use-editor'
 import { getFrameworkBindingMetadata } from '../../lib/framework-bindings/metadata'
 import { BOOTSTRAP_VARIANTS, loadBootstrapVariantDefaultColors } from '../../lib/framework-bindings/registry'
 import { LAYOUT_OPTIONS } from '../../lib/layouts/registry'
@@ -26,6 +29,7 @@ import {
   CUSTOM_PRESET_ID,
 } from '../../lib/quick-start-css'
 import { deriveStyleOptionId, STYLE_OPTIONS, styleOptionFrameworkId, styleOptionThemeId } from '../../lib/style-options'
+import { BRANDING_OPTIONS, readBranding } from '../shared-branding/preset'
 import { SharedBrandingPanel } from '../shared-branding/SharedBrandingPanel'
 import { ColorPicker } from './ColorPicker'
 
@@ -94,14 +98,14 @@ interface ColorSettingsPanelProps {
 
 const formGroupStyle = { marginBottom: 0 }
 
-function toSharedPrimaryColor(value: string): string | null {
+function toPortableHex(value: string): string | undefined {
   if (/^#[0-9a-f]{6}$/i.test(value)) {
     return value
   }
   if (/^#[0-9a-f]{3}$/i.test(value)) {
-    return '#' + [...value.slice(1)].map(digit => digit.repeat(2)).join('')
+    return `#${[...value.slice(1)].map(digit => digit.repeat(2)).join('')}`
   }
-  return null
+  return undefined
 }
 
 export function ColorSettingsPanel({
@@ -222,6 +226,58 @@ export function ColorSettingsPanel({
     editorActions.setLayoutIdForTheme(value as LayoutId, selectedThemeId)
   }
 
+  const { layoutIdByTheme } = useLayoutIdByThemeState()
+  const portable = readBranding({
+    layout: layoutIdByTheme[getActiveThemeKey(selectedThemeId)],
+    primaryColor: toPortableHex(effectivePrimaryColor),
+    secondaryColor: toPortableHex(effectiveSecondaryColor),
+    backgroundColor: toPortableHex(effectiveBgColor),
+    cardRadius: effectiveBorderRadius,
+    cardShadow: effectiveCardShadow,
+    fontFamily: effectiveFontFamily,
+    headingFontFamily: effectiveHeadingFontFamily,
+  })
+  const portableFonts: FontOption[] = styleOptionId === 'v3'
+    ? [...fontOptions, ...BRANDING_OPTIONS.fontFamily
+        .filter(value => !fontOptions.some(option => option.value === value))
+        .map(value => ({ value, label: value }))]
+    : fontOptions
+
+  const applyPortableBranding = (branding: Branding, { fields, isPortableImport }: {
+    fields: readonly BrandingField[]
+    isPortableImport: boolean
+  }) => {
+    const update: Partial<QuickSettingsStyle> = {}
+    if (fields.includes('primaryColor'))
+      update.colorPresetPrimaryColor = branding.primaryColor ?? ''
+    if (fields.includes('secondaryColor'))
+      update.colorPresetSecondaryColor = branding.secondaryColor ?? ''
+    if (fields.includes('backgroundColor'))
+      update.colorPresetBgColor = branding.backgroundColor ?? ''
+    if (fields.includes('cardRadius'))
+      update.colorPresetBorderRadius = (branding.cardRadius ?? 'theme') as QuickSettingsStyle['colorPresetBorderRadius']
+    if (fields.includes('cardShadow'))
+      update.colorPresetCardShadow = (branding.cardShadow ?? 'theme') as QuickSettingsStyle['colorPresetCardShadow']
+    if (fields.includes('fontFamily') && (branding.fontFamily || portable.fontFamily))
+      update.colorPresetFontFamily = branding.fontFamily ?? CUSTOM_PRESET_ID
+    if (fields.includes('headingFontFamily') && (branding.headingFontFamily || portable.headingFontFamily))
+      update.colorPresetHeadingFontFamily = branding.headingFontFamily ?? CUSTOM_PRESET_ID
+    if (Object.keys(update).length) {
+      update.colorPresetId = CUSTOM_PRESET_ID
+      applyQuickSettingsStyleUpdate(update, {
+        themeId: selectedThemeId,
+        sharedKeys: SHARED_QUICK_SETTINGS_STYLE_KEYS,
+        updateAllModes: isPortableImport,
+      })
+    }
+    if (fields.includes('layout')) {
+      if (branding.layout)
+        editorActions.setLayoutIdForTheme(branding.layout as LayoutId, selectedThemeId)
+      else
+        editorActions.clearLayoutIdForTheme(selectedThemeId)
+    }
+  }
+
   return (
     <Stack hasGutter>
       <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsSm' }}>
@@ -264,7 +320,7 @@ export function ColorSettingsPanel({
         </FormGroup>
       )}
 
-      {supportsLayoutSelection && (
+      {styleOptionId !== 'v3' && supportsLayoutSelection && (
         <FormGroup label="Layout" fieldId="quick-start-layout" style={formGroupStyle}>
           <FormSelect
             id="quick-start-layout"
@@ -299,74 +355,79 @@ export function ColorSettingsPanel({
 
       {styleOptionId === 'v3' && (
         <SharedBrandingPanel
-          primaryColor={toSharedPrimaryColor(effectivePrimaryColor)}
-          onPrimaryColorChange={value => updatePrimaryColor(value ?? '')}
+          branding={portable}
+          onBrandingChange={applyPortableBranding}
+          hideFields={['fontFamily', 'headingFontFamily']}
         />
+      )}
+
+      {styleOptionId === 'v3' && (
+        <small>Portable presets include system fonts only. Keep other fonts and assets in the full theme project.</small>
       )}
 
       <Grid hasGutter md={6}>
         {styleOptionId !== 'v3' && (
-          <GridItem>
-            <ColorPicker
-              label="Primary color"
-              fieldId="quick-start-primary"
-              value={effectivePrimaryColor}
-              onChange={updatePrimaryColor}
-            />
-          </GridItem>
+          <>
+            <GridItem>
+              <ColorPicker
+                label="Primary color"
+                fieldId="quick-start-primary"
+                value={effectivePrimaryColor}
+                onChange={updatePrimaryColor}
+              />
+            </GridItem>
+
+            <GridItem>
+              <ColorPicker
+                label="Secondary color"
+                fieldId="quick-start-secondary"
+                value={effectiveSecondaryColor}
+                onChange={updateSecondaryColor}
+              />
+            </GridItem>
+
+            <GridItem span={12}>
+              <ColorPicker
+                label="Background color"
+                fieldId="quick-start-bg"
+                value={effectiveBgColor}
+                onChange={updateBgColor}
+                placeholder="(preset default)"
+                showTransparentPattern
+              />
+            </GridItem>
+
+            <GridItem>
+              <FormGroup label="Border radius" fieldId="quick-start-radius" style={formGroupStyle}>
+                <FormSelect
+                  id="quick-start-radius"
+                  value={effectiveBorderRadius}
+                  onChange={updateBorderRadius}
+                  aria-label="Select border radius"
+                >
+                  {BORDER_RADIUS_OPTIONS.map(option => (
+                    <FormSelectOption key={option.value} value={option.value} label={option.label} />
+                  ))}
+                </FormSelect>
+              </FormGroup>
+            </GridItem>
+
+            <GridItem>
+              <FormGroup label="Card shadow" fieldId="quick-start-shadow" style={formGroupStyle}>
+                <FormSelect
+                  id="quick-start-shadow"
+                  value={effectiveCardShadow}
+                  onChange={updateCardShadow}
+                  aria-label="Select card shadow"
+                >
+                  {CARD_SHADOW_OPTIONS.map(option => (
+                    <FormSelectOption key={option.value} value={option.value} label={option.label} />
+                  ))}
+                </FormSelect>
+              </FormGroup>
+            </GridItem>
+          </>
         )}
-
-        <GridItem>
-          <ColorPicker
-            label="Secondary color"
-            fieldId="quick-start-secondary"
-            value={effectiveSecondaryColor}
-            onChange={updateSecondaryColor}
-          />
-        </GridItem>
-
-        <GridItem span={12}>
-          <ColorPicker
-            label="Background color"
-            fieldId="quick-start-bg"
-            value={effectiveBgColor}
-            onChange={updateBgColor}
-            placeholder="(preset default)"
-            showTransparentPattern
-          />
-        </GridItem>
-
-        <GridItem>
-          <FormGroup label="Border radius" fieldId="quick-start-radius" style={formGroupStyle}>
-            <FormSelect
-              id="quick-start-radius"
-              value={effectiveBorderRadius}
-              onChange={updateBorderRadius}
-              aria-label="Select border radius"
-            >
-              {selectedThemeId === 'v3' && <FormSelectOption value="theme" label="Theme default" />}
-              {BORDER_RADIUS_OPTIONS.map(option => (
-                <FormSelectOption key={option.value} value={option.value} label={option.label} />
-              ))}
-            </FormSelect>
-          </FormGroup>
-        </GridItem>
-
-        <GridItem>
-          <FormGroup label="Card shadow" fieldId="quick-start-shadow" style={formGroupStyle}>
-            <FormSelect
-              id="quick-start-shadow"
-              value={effectiveCardShadow}
-              onChange={updateCardShadow}
-              aria-label="Select card shadow"
-            >
-              {selectedThemeId === 'v3' && <FormSelectOption value="theme" label="Theme default" />}
-              {CARD_SHADOW_OPTIONS.map(option => (
-                <FormSelectOption key={option.value} value={option.value} label={option.label} />
-              ))}
-            </FormSelect>
-          </FormGroup>
-        </GridItem>
 
         <GridItem>
           <FormGroup label="Text font" fieldId="quick-start-font" style={formGroupStyle}>
@@ -376,7 +437,7 @@ export function ColorSettingsPanel({
               onChange={handleFontChange}
               aria-label="Select text font family"
             >
-              {fontOptions.map(option => (
+              {portableFonts.map(option => (
                 <FormSelectOption
                   key={option.value}
                   value={option.value}
@@ -395,7 +456,7 @@ export function ColorSettingsPanel({
               onChange={handleHeadingFontChange}
               aria-label="Select heading font family"
             >
-              {fontOptions.map(option => (
+              {portableFonts.map(option => (
                 <FormSelectOption
                   key={option.value}
                   value={option.value}
