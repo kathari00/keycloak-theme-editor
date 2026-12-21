@@ -1,0 +1,41 @@
+/* Current Keycloak places kcInputClass on a wrapper; older versions put it
+   directly on the input. Preserve both contracts without overriding FreeMarker. */
+:is(.cds--text-input, .form-control):has(> input) {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+:is(.cds--text-input, .form-control) > input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 1.5rem;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+:is(.cds--text-input, .form-control):focus-within {
+  outline: 2px solid var(--cds-focus, var(--bs-primary, #0f62fe));
+  outline-offset: 2px;
+}
+
+:is(.cds--text-input, .form-control) > input:focus {
+  outline: none;
+}
+
+.kcInputGroup:has(> .kcInputGroupItemClass) {
+  display: flex;
+  align-items: stretch;
+  gap: .25rem;
+}
+
+.kcInputGroupItemClass.kcFill {
+  flex: 1 1 auto;
+  min-width: 0;
+}

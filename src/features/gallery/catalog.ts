@@ -11,15 +11,54 @@ type GalleryBranding = Branding & {
   cardShadow: QuickSettings['colorPresetCardShadow']
 }
 
+export type GalleryFramework = 'keycloak' | 'carbon' | 'bootstrap'
+
+export const galleryFrameworkNames: Record<GalleryFramework, string> = {
+  keycloak: 'Keycloak',
+  carbon: 'IBM Carbon',
+  bootstrap: 'Bootstrap',
+}
+
 export interface GalleryTheme {
   id: string
   name: string
   description: string
+  framework?: 'carbon' | 'bootstrap'
+  bootstrapVariant?: 'flatly'
   branding: GalleryBranding
 }
 
 /** The reviewable catalog is the source for both downloads and gallery illustrations. */
 export const galleryThemes: readonly GalleryTheme[] = [
+  {
+    id: 'carbon-split',
+    name: 'Carbon Split',
+    description: 'IBM Carbon styling, a split layout and locally bundled IBM Plex Sans.',
+    framework: 'carbon',
+    branding: {
+      layout: 'split',
+      primaryColor: '#0F62FE',
+      secondaryColor: '#393939',
+      backgroundColor: '#F4F4F4',
+      cardRadius: 'sharp',
+      cardShadow: 'none',
+    },
+  },
+  {
+    id: 'bootstrap-flatly',
+    name: 'Bootstrap Flatly',
+    description: 'The Bootswatch Flatly skin on Bootstrap 5, with a horizontal login layout.',
+    framework: 'bootstrap',
+    bootstrapVariant: 'flatly',
+    branding: {
+      layout: 'horizontal',
+      primaryColor: '#2C3E50',
+      secondaryColor: '#18BC9C',
+      backgroundColor: '#ECF0F1',
+      cardRadius: 'rounded',
+      cardShadow: 'subtle',
+    },
+  },
   {
     id: 'juniper',
     name: 'Juniper',
