@@ -56,7 +56,7 @@ The classic web/local editor remains available for existing mock-based projects.
 
 ## Gallery compatibility
 
-- **Keycloak** themes inherit the **Keycloak v3 login theme**. The gallery packages the same branding values as CSS and also offers the portable preset separately. Verify the pinned v3 stylesheet and token projection with `node tools/sync-shared-branding.mjs --check`.
-- **IBM Carbon** and **Bootstrap Flatly** inherit Keycloak's base FreeMarker theme, with the editor's existing framework bindings. The gallery snapshots the base class mappings so both builds of the site use the same export inputs. These downloads carry framework CSS in both the JAR and source ZIP. Carbon bundles IBM Plex Sans; Flatly uses local system fonts rather than its optional remote font. A branding preset does not install a framework, so these cards offer only JAR and source.
+- **Keycloak** inherits the installed **Keycloak v3 login theme**, including its CSS. The archive does not fix a layout or palette.
+- **IBM Carbon** and **Bootstrap** inherit Keycloak's base FreeMarker theme and ship the corresponding framework CSS. Carbon bundles IBM Plex Sans. The archive keeps the framework's own defaults and understands the Themes tab's optional layout and branding tokens.
 
-The preview images are captures of the actual packaged login themes, not the gallery chrome. A different Keycloak version, theme parent, or overriding realm branding can change the result.
+Install the JAR and select its Login theme in the realm. On the review fork, open **Theme settings** to choose a layout, colors, or type. After saving, the settings apply to the realm, not to the source files or the gallery download. The captured previews show each installed base before customization.

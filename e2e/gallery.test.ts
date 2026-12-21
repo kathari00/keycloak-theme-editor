@@ -2,65 +2,35 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 
-test('offers five curated themes, filters by framework and keeps the classic editor linked', async ({ page }) => {
+test('offers one base per framework, with configuration left to Keycloak', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Theme gallery' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Carbon Split|Bootstrap Flatly|Juniper|Terracotta|Midnight/ })).toHaveCount(5)
-  await expect(page.getByRole('link', { name: 'Classic editor' })).toHaveAttribute('href', './editor.html')
-  const preview = page.getByRole('link', { name: 'Open Midnight sign-in preview' })
-  await expect(preview).toHaveAttribute('href', './gallery/midnight.webp')
-  await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(1100)
-
-  const framework = page.getByRole('combobox', { name: 'Filter by framework' })
-  await framework.selectOption('carbon')
-  await expect(page.getByRole('article')).toHaveCount(1)
-  await expect(page.getByRole('heading', { name: 'Carbon Split' })).toBeVisible()
-  await framework.selectOption('bootstrap')
-  await expect(page.getByRole('article')).toHaveCount(1)
-  await expect(page.getByRole('heading', { name: 'Bootstrap Flatly' })).toBeVisible()
-  await framework.selectOption('keycloak')
   await expect(page.getByRole('article')).toHaveCount(3)
-  await framework.selectOption('all')
-  await expect(page.getByRole('article')).toHaveCount(5)
+  for (const name of ['Keycloak', 'IBM Carbon', 'Bootstrap']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    const preview = page.getByRole('link', { name: `Open ${name} sign-in preview` })
+    await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(1100)
+  }
+  await expect(page.getByText('Split', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Horizontal', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Preset JSON' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Classic editor/ })).not.toBeVisible()
+  await page.getByRole('button', { name: 'Using these themes' }).click()
+  await expect(page.getByRole('link', { name: /Classic editor/ })).toHaveAttribute('href', './editor.html')
+
   await page.setViewportSize({ width: 390, height: 844 })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   expect(overflow).toBe(false)
 })
 
-test('downloads a portable preset, a source folder and an installable JAR from one theme', async ({ page }) => {
-  await page.goto('/')
-  const title = page.getByRole('article', { name: 'Midnight' })
-  const get = async (label: string, filename: string) => {
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      title.getByRole('button', { name: label }).click(),
-    ])
-    expect(download.suggestedFilename()).toBe(filename)
-    const file = await download.path()
-    expect(file).toBeTruthy()
-    return readFile(file!)
-  }
-  const preset = JSON.parse((await get('Preset JSON', 'midnight-preset.json')).toString())
-  expect(preset).toMatchObject({ version: 2, branding: { layout: 'split', primaryColor: '#2A50AF' } })
-  const source = unzipSync(await get('Source ZIP', 'midnight-source.zip'))
-  const jar = unzipSync(await get('Download JAR', 'midnight.jar'))
-  expect(JSON.parse(strFromU8(jar['META-INF/keycloak-themes.json']))).toEqual({ themes: [{ name: 'midnight', types: ['login'] }] })
-  expect(strFromU8(jar['theme/midnight/login/theme.properties'])).toContain('parent=')
-  const relativePath = 'midnight/login/resources/css/styles.css'
-  expect(jar[`theme/${relativePath}`]).toEqual(source[relativePath])
-  expect(strFromU8(jar[`theme/${relativePath}`])).toContain('--quickstart-layout-areas: "header main"')
-})
-
-test('ships real Carbon and Bootstrap CSS in both download formats', async ({ page }) => {
+test('downloads identical unconfigured theme files as JAR and source ZIP', async ({ page }) => {
   await page.goto('/')
   for (const [title, id, cssMarker] of [
-    ['Carbon Split', 'carbon-split', '.cds--btn'],
-    ['Bootstrap Flatly', 'bootstrap-flatly', '--bs-primary'],
+    ['Keycloak', 'keycloak-native', ''],
+    ['IBM Carbon', 'ibm-carbon', '.cds--btn'],
+    ['Bootstrap', 'bootstrap', '--bs-primary'],
   ]) {
-    const card = page.getByRole('article', { name: title })
-    await expect(card.getByRole('button', { name: 'Preset JSON' })).toHaveCount(0)
-    const preview = card.getByRole('img')
-    await expect.poll(() => preview.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(1100)
+    const card = page.getByRole('article', { name: title, exact: true })
     const get = async (label: string, filename: string) => {
       const [download] = await Promise.all([
         page.waitForEvent('download'),
@@ -72,10 +42,20 @@ test('ships real Carbon and Bootstrap CSS in both download formats', async ({ pa
     const jar = await get('Download JAR', `${id}.jar`)
     const source = await get('Source ZIP', `${id}-source.zip`)
     expect(JSON.parse(strFromU8(jar['META-INF/keycloak-themes.json']))).toEqual({ themes: [{ name: id, types: ['login'] }] })
-    const stylesheet = `${id}/login/resources/css/styles.css`
-    const css = strFromU8(jar[`theme/${stylesheet}`])
+    expect(Object.keys(jar).sort()).toEqual(['META-INF/keycloak-themes.json', ...Object.keys(source).map(name => `theme/${name}`)].sort())
+    for (const [path, data] of Object.entries(source))
+      expect(jar[`theme/${path}`]).toEqual(data)
+
+    const properties = strFromU8(jar[`theme/${id}/login/theme.properties`])
+    expect(properties).toContain(id === 'keycloak-native' ? 'parent=keycloak.v3' : 'parent=base')
+    const stylesheet = jar[`theme/${id}/login/resources/css/styles.css`]
+    if (!cssMarker) {
+      expect(stylesheet).toBeUndefined()
+      continue
+    }
+    const css = strFromU8(stylesheet)
     expect(css).toContain(cssMarker)
+    expect(css).not.toMatch(/--quickstart-layout-[\w-]+\s*:/)
     expect(css).not.toMatch(/@import\s[^;]*(?:https?:|\/\/)/i)
-    expect(jar[`theme/${stylesheet}`]).toEqual(source[stylesheet])
   }
 })

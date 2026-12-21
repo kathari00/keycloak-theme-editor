@@ -9,8 +9,7 @@
   width: 100%;
 }
 
-.theme-gallery__masthead-toolbar,
-.theme-gallery__filter-toolbar {
+.theme-gallery__masthead-toolbar {
   --pf-v6-c-toolbar--BackgroundColor: transparent;
 }
 
@@ -32,11 +31,6 @@
   height: auto;
   aspect-ratio: 11 / 7;
   object-fit: cover;
-}
-
-.theme-gallery__labels,
-.theme-gallery__filter-toolbar {
-  margin-block-end: var(--pf-t--global--spacer--sm);
 }
 
 .theme-gallery__message:not(:empty) {

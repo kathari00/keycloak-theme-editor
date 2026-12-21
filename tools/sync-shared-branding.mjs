@@ -17,12 +17,6 @@ async function main() {
     local: new URL(name, destination),
     hash: config.files[name],
   }))
-  shared.push({
-    source: 'themes/src/main/resources/theme/keycloak.v3/login/resources/css/styles.css',
-    local: new URL('../src/features/gallery/v3-login.css', import.meta.url),
-    hash: config.loginCss,
-  })
-
   for (const { source, local, hash } of shared) {
     let data
     if (check) {

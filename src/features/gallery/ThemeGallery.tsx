@@ -1,4 +1,4 @@
-import type { GalleryDownload, GalleryFramework, GalleryTheme } from './catalog'
+import type { GalleryDownload, GalleryTheme } from './catalog'
 import {
   Alert,
   Button,
@@ -10,10 +10,7 @@ import {
   ExpandableSection,
   Flex,
   FlexItem,
-  FormSelect,
-  FormSelectOption,
   Gallery,
-  Label,
   Masthead,
   MastheadBrand,
   MastheadContent,
@@ -29,29 +26,18 @@ import {
 } from '@patternfly/react-core'
 import { DownloadIcon } from '@patternfly/react-icons'
 import { useState } from 'react'
-import { galleryFilename, galleryFrameworkNames, galleryThemes } from './catalog'
+import { galleryFilename, galleryThemes } from './catalog'
 
 const downloadLabels: Record<GalleryDownload, string> = {
   jar: 'Download JAR',
   source: 'Source ZIP',
-  preset: 'Preset JSON',
 }
-
-const frameworkColors = {
-  keycloak: 'grey',
-  carbon: 'blue',
-  bootstrap: 'purple',
-} as const
-
-const frameworkOptions = ['all', 'keycloak', 'carbon', 'bootstrap'] as const
-const layoutNames = { card: 'Card', horizontal: 'Horizontal', split: 'Split' } as const
 
 function ThemeCard({ theme }: { theme: GalleryTheme }) {
   const [busy, setBusy] = useState<GalleryDownload | null>(null)
   const [feedback, setFeedback] = useState('')
   const [failed, setFailed] = useState(false)
-  const framework = theme.framework ?? 'keycloak'
-  const formats: GalleryDownload[] = theme.framework ? ['jar', 'source'] : ['jar', 'source', 'preset']
+  const formats: GalleryDownload[] = ['jar', 'source']
 
   async function download(format: GalleryDownload) {
     setBusy(format)
@@ -77,10 +63,6 @@ function ThemeCard({ theme }: { theme: GalleryTheme }) {
       </a>
       <CardTitle component="h2" id={`title-${theme.id}`}>{theme.name}</CardTitle>
       <CardBody>
-        <Flex gap={{ default: 'gapSm' }} className="theme-gallery__labels">
-          <FlexItem><Label color={frameworkColors[framework]} isCompact>{galleryFrameworkNames[framework]}</Label></FlexItem>
-          <FlexItem><Label isCompact variant="outline">{layoutNames[theme.branding.layout]}</Label></FlexItem>
-        </Flex>
         <Content component="p">{theme.description}</Content>
       </CardBody>
       <CardFooter>
@@ -88,8 +70,7 @@ function ThemeCard({ theme }: { theme: GalleryTheme }) {
           {formats.map(format => (
             <FlexItem key={format}>
               <Button
-                variant={format === 'jar' ? 'primary' : format === 'preset' ? 'link' : 'secondary'}
-                isInline={format === 'preset'}
+                variant={format === 'jar' ? 'primary' : 'secondary'}
                 icon={format === 'jar' ? <DownloadIcon /> : undefined}
                 isDisabled={busy !== null}
                 isLoading={busy === format}
@@ -122,9 +103,6 @@ function GalleryMasthead() {
         <Toolbar aria-label="Gallery navigation" className="theme-gallery__masthead-toolbar" inset={{ default: 'insetNone' }}>
           <ToolbarContent>
             <ToolbarItem align={{ default: 'alignEnd' }}>
-              <Button component="a" href="./editor.html" variant="plain">Classic editor</Button>
-            </ToolbarItem>
-            <ToolbarItem>
               <Button component="a" href="https://github.com/kathari00/keycloak-theme-editor" variant="plain">GitHub</Button>
             </ToolbarItem>
           </ToolbarContent>
@@ -135,44 +113,15 @@ function GalleryMasthead() {
 }
 
 export function ThemeGallery() {
-  const [framework, setFramework] = useState<GalleryFramework | 'all'>('all')
-  const visibleThemes = galleryThemes.filter(theme => framework === 'all' || (theme.framework ?? 'keycloak') === framework)
-
   return (
     <Page mainContainerId="theme-gallery-main" masthead={<GalleryMasthead />} skipToContent={<SkipToContent href="#theme-gallery-main">Skip to content</SkipToContent>}>
       <PageSection isWidthLimited>
         <Title headingLevel="h1" size="2xl">Theme gallery</Title>
-        <Content component="p">Preview and download login themes for Keycloak.</Content>
+        <Content component="p">Choose a base theme. Customize the layout and branding in Keycloak.</Content>
       </PageSection>
       <PageSection isWidthLimited variant="secondary" isFilled>
-        <Toolbar aria-label="Theme filters" className="theme-gallery__filter-toolbar" inset={{ default: 'insetNone' }}>
-          <ToolbarContent>
-            <ToolbarItem>
-              <FormSelect
-                aria-label="Filter by framework"
-                value={framework}
-                onChange={(_, value) => {
-                  const selected = frameworkOptions.find(option => option === value)
-                  if (selected)
-                    setFramework(selected)
-                }}
-              >
-                {frameworkOptions.map(option => (
-                  <FormSelectOption
-                    key={option}
-                    value={option}
-                    label={option === 'all' ? 'All frameworks' : galleryFrameworkNames[option]}
-                  />
-                ))}
-              </FormSelect>
-            </ToolbarItem>
-            <ToolbarItem align={{ default: 'alignEnd' }}>
-              <Content component="small" role="status">{visibleThemes.length === 1 ? '1 theme' : `${visibleThemes.length} themes`}</Content>
-            </ToolbarItem>
-          </ToolbarContent>
-        </Toolbar>
         <Gallery aria-label="Login themes" hasGutter minWidths={{ default: '16rem', md: '20rem', xl: '23rem' }}>
-          {visibleThemes.map(theme => <ThemeCard key={theme.id} theme={theme} />)}
+          {galleryThemes.map(theme => <ThemeCard key={theme.id} theme={theme} />)}
         </Gallery>
       </PageSection>
 
@@ -180,8 +129,9 @@ export function ThemeGallery() {
         <ExpandableSection toggleText="Using these themes">
           <Content>
             <p>Install a JAR on your Keycloak server, then select it under Realm settings → Themes. Native Keycloak gallery themes require the v3 login theme.</p>
-            <p>Carbon and Bootstrap ship their own CSS in the JAR or source ZIP. A branding preset does not install a framework.</p>
+            <p>The downloads leave layout and branding at the theme defaults. In a Keycloak build with the integrated editor, open Theme settings to change them.</p>
             <p><a href="https://github.com/kathari00/keycloak-theme-editor/blob/feature/theme-gallery-workflow/docs/local-theme-workflow.md">Develop a theme locally</a></p>
+            <p><a href="./editor.html">Classic editor for existing projects</a></p>
           </Content>
         </ExpandableSection>
       </PageSection>

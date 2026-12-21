@@ -1,0 +1,71 @@
+/*
+ * Use the same optional layout tokens as the Themes tab. The gallery does not
+ * set them; outside Keycloak's live editor the framework remains a single card.
+ */
+:root {
+  --kc-login-card-background: var(--cds-background, var(--bs-body-bg, #fff));
+  --kc-login-card-shadow: var(--bs-box-shadow, none);
+  /* Fallbacks for the shared layout tokens that reference native v3 colors. */
+  --pf-t--global--text--color--regular: var(--cds-text-primary, var(--bs-body-color, #151515));
+  --pf-t--global--background--color--primary--default: var(--kc-login-card-background);
+  --pf-t--global--border--radius--large: var(--bs-border-radius-lg, 0);
+}
+
+.kcLogin:has(> .kcLoginContainer) {
+  inline-size: min(calc(100% - 2rem), 36rem);
+  min-inline-size: 0;
+}
+
+.kcLoginContainer:has(> .kcFormCardClass) {
+  inline-size: 100%;
+  max-inline-size: none;
+  padding: 0;
+}
+
+.kcLoginContainer > #kc-header {
+  text-align: center;
+  margin-block-end: 1rem;
+}
+
+:is(.cds--btn--primary, .btn-primary).kcButtonPrimaryClass {
+  color: hsl(0 0% var(--quickstart-primary-invert-l, 100%)) !important;
+}
+
+@media (min-width: 56rem) {
+  .kcLogin:has(> .kcLoginContainer > .kcFormCardClass) {
+    inline-size: var(--quickstart-layout-width, min(calc(100% - 2rem), 36rem));
+  }
+
+  .kcLoginContainer:has(> #kc-header):has(> .kcFormCardClass):not(:has(> .kc-login-aside)) {
+    display: var(--quickstart-layout-display, block);
+    grid-template-columns: var(--quickstart-layout-columns, minmax(0, 1fr));
+    grid-template-areas: var(--quickstart-layout-areas, "header" "main");
+    column-gap: var(--quickstart-layout-gap, normal);
+    align-items: var(--quickstart-layout-align, center);
+    overflow: var(--quickstart-layout-surface-clip, visible);
+    background-color: var(--quickstart-layout-surface-background, transparent);
+    border-radius: var(--quickstart-layout-surface-radius, 0);
+    box-shadow: var(--quickstart-layout-surface-shadow, none);
+  }
+
+  .kcLoginContainer:has(> .kcFormCardClass) > #kc-header {
+    grid-area: header;
+    min-inline-size: 0;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    margin-block-end: var(--quickstart-layout-panel-spacing, 1rem);
+    padding: var(--quickstart-layout-brand-padding, 0);
+    background-color: var(--quickstart-layout-brand-background, transparent);
+    color: var(--quickstart-layout-brand-text, inherit);
+  }
+
+  .kcLoginContainer:has(> #kc-header) > .kcFormCardClass {
+    grid-area: main;
+    min-inline-size: 0;
+    background-color: var(--quickstart-layout-panel-background, var(--kc-login-card-background));
+    border-width: var(--quickstart-layout-panel-border, 1px);
+    border-radius: var(--quickstart-layout-panel-radius, var(--quickstart-border-radius, var(--pf-t--global--border--radius--large)));
+    box-shadow: var(--quickstart-layout-panel-shadow, var(--quickstart-card-shadow, var(--kc-login-card-shadow)));
+  }
+}
